@@ -198,8 +198,18 @@ test('UGC Challenge codec roundtrips higher & lower cards and rejects tampering 
     })
   );
 
-  // Check all 24 concepts & 6 tracks exist cleanly in data.js
+  // Check all 24 concepts, 6 tracks, 7 rewards & v3 light-game metadata cleanly in data.js
   assert.equal(D.concepts.length, 24);
   assert.equal(D.tracks.length, 6);
   assert.equal(D.rewards.length, 7);
+  assert.equal(D.heroHotspots.length, 4);
+  assert.equal(D.quickProfiles.length, 3);
+  assert.equal(D.theaterActs.length, 3);
+  assert.equal(D.islands.length, 6);
+  for (const isle of D.islands) {
+    assert.ok(isle.terms.length >= 2);
+    for (const term of isle.terms) {
+      assert.ok(D.conceptByTerm[term], `missing glossary entry for ${term}`);
+    }
+  }
 });
