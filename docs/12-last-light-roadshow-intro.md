@@ -1,7 +1,7 @@
 # 12 · 《最后一盏灯》视觉风格统一与路演情景导入整合设计
 
 > **来源仓库**：[`tona-lin/the-last-light`](https://github.com/tona-lin/the-last-light)（原为单文件 React 19 双语互动故事页）  
-> **交付产物**：[last-light.html](../last-light.html)（模块化零依赖源页）｜[output/The-Last-Light.html](../output/The-Last-Light.html)（单文件离线便携版）｜[pitch.html](../pitch.html)（默认以互动 Slide 00 情景序幕开场）  
+> **交付产物**：[story.js](../story.js)（合并入主站 `index.html` 与单文件 `output/Miner-Isle.html` 的「🎬 故事导入」模块）｜[last-light.html](../last-light.html)（独立源页）｜[output/The-Last-Light.html](../output/The-Last-Light.html)（单文件离线便携版）｜[pitch.html](../pitch.html)（默认以互动 Slide 00 情景序幕开场）  
 > **配套文档**：[07 路演讲稿与答辩指南](07-handoff-evaluation-pitch.md) · [09 v3.5 UI/UX 规范](09-prd-uiux-redesign.md)
 
 ---

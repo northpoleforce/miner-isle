@@ -277,6 +277,7 @@ const nextRecommendedIsland = () => {
 const ui = {
   view: 'home', // 'home' | 'concepts' | 'map' | 'stage' | 'workshop' | 'profile'
   onboardingOpen: false,
+  storyOpen: false,
   obStep: 0, // 0..1 (2-step concept-first onboarding!)
   obStarterIdx: 0, // 0..2 (Subnet / Miner / Validator synchronized with onboarding canvas)
   obLevel: profile.obLevel || 'L1',
@@ -936,6 +937,7 @@ function renderHome() {
 
       <div class="hero-actions">
         ${primaryCta}
+        <button class="secondary story-trigger-btn" data-act="open-story">🎬 故事导入</button>
         <button class="secondary" data-act="nav" data-v="map">${ico('map')} 直接逛 6 座岛</button>
         <button class="ghost-btn" data-act="nav" data-v="concepts">${ico('book')} 概念启蒙</button>
       </div>
@@ -1018,6 +1020,76 @@ function updateObStarter() {
 }
 
 let guideTrigger = null;
+let storyTrigger = null;
+let storyController = null;
+
+function openStory(triggerEl) {
+  if (!window.LastLightStory) return;
+  closePopup();
+  hideRefPopover(true);
+  if (window.PineaCompanion && window.PineaCompanion.sheetOpen) window.PineaCompanion.toggleSheet(false);
+  if (ui.onboardingOpen) {
+    ui.onboardingOpen = false;
+    renderOnboarding();
+  }
+  storyTrigger = triggerEl || document.activeElement;
+  ui.storyOpen = true;
+  var shell = $('#story-shell');
+  document.body.classList.add('story-open');
+  document.querySelectorAll('body > header, body > main, body > footer, #update-banner, #onboarding-shell').forEach(function (el) {
+    el.setAttribute('inert', '');
+  });
+  shell.hidden = false;
+  if (storyController) {
+    storyController.destroy();
+    storyController = null;
+  }
+  storyController = window.LastLightStory.mount(shell, {
+    soundOn: !muted,
+    onClose: function () {
+      closeStory();
+    },
+    onEnterIsle: function (doneRoles) {
+      profile.onboarded = true;
+      save();
+      closeStory();
+      renderHome();
+      if (doneRoles >= 3) {
+        startIsland(nextRecommendedIsland());
+        toast('城市已点亮！现在亲手拨动第 1 座矿工岛的规则吧');
+      } else {
+        navigate('home');
+      }
+    },
+    onOpenConcepts: function () {
+      closeStory();
+      ui.onboardingOpen = true;
+      ui.obStep = 0;
+      ui.obStarterIdx = 0;
+      renderOnboarding();
+      redrawCanvas();
+    }
+  });
+}
+
+function closeStory() {
+  ui.storyOpen = false;
+  var shell = $('#story-shell');
+  if (storyController) {
+    storyController.destroy();
+    storyController = null;
+  }
+  if (shell) shell.hidden = true;
+  document.body.classList.remove('story-open');
+  document.querySelectorAll('body > header, body > main, body > footer, #update-banner, #onboarding-shell').forEach(function (el) {
+    if (!ui.onboardingOpen) el.removeAttribute('inert');
+  });
+  if (ui.view === 'home') renderHome();
+  redrawCanvas();
+  if (storyTrigger && storyTrigger.isConnected && storyTrigger.focus) {
+    try { storyTrigger.focus({ preventScroll: true }); } catch (e) {}
+  }
+}
 
 function skipGuide() {
   ui.onboardingOpen = false;
@@ -1168,7 +1240,10 @@ function renderOnboarding() {
         <div class="ob-dots" aria-hidden="true">
           ${[0, 1].map(i => `<span class="ob-dot ${i < step ? 'done' : i === step ? 'active' : ''}"></span>`).join('')}
         </div>
-        <button type="button" class="sm" data-act="ob-skip">${ico('close')} 跳过引导</button>
+        <div class="inline" style="gap:6px">
+          <button type="button" class="sm" data-act="ob-skip">${ico('close')} 跳过引导</button>
+          <button type="button" class="sm header-story-btn" style="display:inline-flex" data-act="open-story">🎬 故事导入</button>
+        </div>
       </div>
       <div class="ob-card">
         ${bodyHtml}
@@ -3048,6 +3123,11 @@ document.addEventListener('keydown', e => {
       window.PineaCompanion.toggleSheet(false);
       return;
     }
+    if (ui.storyOpen) {
+      if (storyController && storyController.isDialogOpen()) storyController.closeDialog();
+      else closeStory();
+      return;
+    }
     if (ui.onboardingOpen) {
       skipGuide();
     }
@@ -3076,6 +3156,10 @@ document.addEventListener('click', e => {
       beep([440]);
       updateHomeSpot();
       redrawCanvas();
+      break;
+
+    case 'open-story':
+      openStory(b);
       break;
 
     /* 2-Step Concept-First Onboarding */
@@ -3754,6 +3838,12 @@ if (guest) $('.site-footer span').innerHTML = ico('shield') + '访客试玩 · �
   }
   if (!current && !params.has('onboarding') && ['home', 'concepts', 'map', 'workshop', 'profile'].includes(params.get('view'))) {
     navigate(params.get('view'), initial);
+    return;
+  }
+  if (current === 'story' || (!current && params.has('story'))) {
+    profile.onboarded = true;
+    navigate('home', initial);
+    openStory(null);
     return;
   }
   // An explicit guide link applies to this visit only, including on file: URLs.

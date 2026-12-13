@@ -11,7 +11,7 @@
 
 | 交付物 | 入口 | 说明 |
 |---|---|---|
-| 🌐 **在线试玩地址（HTTPS）** | https://northpoleforce.top/miner-isle/ | 腾讯云新加坡轻量服务器 + Cloudflare CDN 托管（访客演示：`?demo=1`；改造赛直达：`?route=78109`） |
+| 🌐 **在线试玩地址（HTTPS）** | https://northpoleforce.top/miner-isle/ | 腾讯云新加坡轻量服务器 + Cloudflare CDN 托管（内置「🎬 故事导入」入口；访客演示：`?demo=1`；直达故事导入：`?story=1`；改造赛直达：`?route=78109`） |
 | 🎬 **路演情景导入《最后一盏灯》** | [last-light.html](last-light.html) ｜ [离线单文件](output/The-Last-Light.html) | 基于 `tona-lin/the-last-light` 全面重构并统一至矿工岛视觉体系的双语互动情景开场，60 秒体验全城停电与三方协作，无缝衔接路演正片与矿工岛试玩 |
 | 📽️ **在线路演演示（含情景序幕）** | https://northpoleforce.top/miner-isle/pitch.html ｜ [本地 PDF](output/pdf/Miner-Isle.pdf) | 默认以互动《最后一盏灯》作为序幕（Slide 00），方向键/按钮无缝切入 6 页完整路演（直达正片：`?slide=1`）；[在线 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf) |
 | 🎮 **一键离线便携版** | [output/Miner-Isle.html](output/Miner-Isle.html) | 单文件零依赖 HTML，Chrome / Edge / Safari 断网直接打开 |

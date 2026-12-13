@@ -141,6 +141,58 @@ def test_pitch_integration(browser):
     page.close()
 
 
+def test_integrated_story_in_miner_isle(browser):
+    """Verify the merged '🎬 故事导入' button inside single-file output/Miner-Isle.html across desktop & mobile."""
+    target = ROOT / "output" / "Miner-Isle.html"
+    for width, height in ((1280, 720), (390, 844), (320, 568)):
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce", offline=True)
+        page.set_default_timeout(5500)
+        errors = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.goto(target.as_uri() + "?demo=1", wait_until="networkidle")
+
+        # Onboarding auto-opens and has a '故事导入' button right in its top bar
+        assert page.locator("#onboarding-shell [data-act='open-story']").is_visible()
+        # Skip onboarding -> homepage shows '故事导入' button in .hero-actions
+        page.locator("#onboarding-shell [data-act='ob-skip']").first.click()
+        assert page.locator("#view-home [data-act='open-story']").is_visible()
+        assert_no_overflow(page, f"integrated_home_{width}")
+
+        # Open merged story shell from homepage button
+        page.locator("#view-home [data-act='open-story']").click()
+        assert page.locator("#story-shell").is_visible()
+        assert page.locator("#story-shell .ll-stage").get_attribute("data-sky") == "evening"
+        assert_no_overflow(page, f"integrated_story_{width}_p0")
+
+        # Advance to blackout -> team -> complete all 3 roles -> click '登上矿工岛开始探索'
+        page.locator("#story-shell [data-ll-next]").click()
+        assert page.locator("#story-shell .ll-stage").get_attribute("data-sky") == "blackout"
+        page.locator("#story-shell [data-ll-skip-story]").click()
+        for role in ("creator", "miner", "validator"):
+            page.locator(f'#story-shell [data-ll-role="{role}"]').click()
+            page.locator('#story-shell [data-ll-choice="0"]').click()
+            page.locator('#story-shell [data-ll-submit]').click()
+            if role != "validator":
+                page.locator('#story-shell [data-ll-close-dlg]').first.click()
+        assert page.locator("#story-shell .ll-stage").get_attribute("data-sky") == "restored"
+        assert "一个难题，无数智慧" in page.locator("#ll-m-dialog").inner_text()
+        assert_no_overflow(page, f"integrated_story_{width}_ending")
+
+        # Enter Miner Isle directly from ending modal -> story closes, Stage 01 opens!
+        page.locator('#story-shell [data-ll-enter-isle]').click()
+        assert page.locator("#story-shell").is_hidden()
+        assert page.locator("#view-stage").is_visible()
+
+        # Also test ?story=1 deep-link directly opens story shell
+        page.goto(target.as_uri() + "?demo=1&story=1", wait_until="networkidle")
+        assert page.locator("#story-shell").is_visible()
+        page.locator("#story-shell .ll-exit").click()
+        assert page.locator("#story-shell").is_hidden()
+
+        assert not errors, f"Integrated story errors ({width}): {errors}"
+        page.close()
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -152,9 +204,10 @@ def main():
             assert portable.exists(), "Run build.py before running tests!"
             test_last_light_viewport(browser, 1280, 720, portable, "portable")
             test_pitch_integration(browser)
+            test_integrated_story_in_miner_isle(browser)
         finally:
             browser.close()
-    print("ALL LAST-LIGHT + PITCH INTEGRATION TESTS PASSED (4 viewports + portable + pitch deck)")
+    print("ALL LAST-LIGHT + PITCH + INTEGRATED STORY TESTS PASSED")
 
 
 if __name__ == "__main__":

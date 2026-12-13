@@ -1,14 +1,15 @@
 {
-  "version": "3.5.2",
-  "buildId": "3.5.2-82912cac",
-  "builtAt": "2026-12-13T09:03:10Z",
+  "version": "3.5.3",
+  "buildId": "3.5.3-4c1a8e0c",
+  "builtAt": "2026-12-13T09:27:44Z",
   "assets": {
-    "style.css": "512fe868",
+    "style.css": "d8f64a41",
     "engine.js": "3480c6e4",
     "data.js": "8a1a7492",
     "art.js": "e0706165",
     "pineacam.js": "431be61a",
-    "app.js": "3ac2ef0c"
+    "story.js": "07aadd77",
+    "app.js": "7fb5a268"
   },
   "notes": "支持自动版本更新提示、浏览器前进后退历史路由、无损存档迁移与重置"
 }

@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent
 version = (root / "VERSION").read_text(encoding="utf-8").strip()
 assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", version), f"Invalid VERSION: {version}"
 
-ASSETS = ("style.css", "engine.js", "data.js", "art.js", "pineacam.js", "app.js")
+ASSETS = ("style.css", "engine.js", "data.js", "art.js", "pineacam.js", "story.js", "app.js")
 
 
 def sha8(path: Path) -> str:
@@ -29,7 +29,7 @@ index_updated = re.sub(
     index_src,
     count=1,
 )
-for js in ("engine.js", "data.js", "art.js", "pineacam.js", "app.js"):
+for js in ("engine.js", "data.js", "art.js", "pineacam.js", "story.js", "app.js"):
     index_updated = re.sub(
         rf'src="{re.escape(js)}(?:\?[^"]*)?"',
         f'src="{js}?h={asset_hashes[js]}"',
@@ -67,7 +67,7 @@ css_match = re.search(r'<link\s+rel="stylesheet"\s+href="style\.css(?:\?[^"]*)?"
 assert css_match, "Missing stylesheet link in index.html"
 page = page[: css_match.start()] + f"<style>{css}</style>" + page[css_match.end() :]
 
-for src in ("engine.js", "data.js", "art.js", "pineacam.js", "app.js"):
+for src in ("engine.js", "data.js", "art.js", "pineacam.js", "story.js", "app.js"):
     code = (root / src).read_text(encoding="utf-8")
     assert "</script>" not in code, f"Unexpected </script> inside {src}"
     pattern = rf'<script\s+src="{re.escape(src)}(?:\?[^"]*)?"></script>'
@@ -123,6 +123,7 @@ kit_files = [
     "data.js",
     "art.js",
     "pineacam.js",
+    "story.js",
     "app.js",
     "last-light.html",
     "pitch.html",
