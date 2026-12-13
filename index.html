@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#eaf7f8">
   <title>矿工岛 · Miner Isle — 游戏化 Bittensor 挖矿与生态学习指南</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23193954'/%3E%3Crect x='14' y='16' width='36' height='32' rx='8' fill='%23ff9237'/%3E%3Crect x='20' y='24' width='24' height='12' rx='4' fill='%23193954'/%3E%3Crect x='24' y='27' width='5' height='6' fill='%2388ffff'/%3E%3Crect x='35' y='27' width='5' height='6' fill='%2388ffff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=3.0.1">
 </head>
 <body>
   <header class="site-header">
@@ -52,9 +53,21 @@
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="engine.js"></script>
-  <script src="data.js"></script>
-  <script src="art.js"></script>
-  <script src="app.js"></script>
+  <noscript>
+    <div style="max-width:640px;margin:32px auto;padding:20px;border:2px solid #193954;border-radius:16px;background:#fff;color:#132f4b;font-family:sans-serif">
+      <h2>矿工岛 · Miner Isle 需要启用 JavaScript</h2>
+      <p>当前浏览器未开启脚本支持，请在浏览器设置中允许 JavaScript 后刷新，或使用最新版 Chrome / Safari / Edge 打开。</p>
+    </div>
+  </noscript>
+  <div id="boot-fallback" hidden style="max-width:640px;margin:24px auto;padding:18px 20px;border:2px solid #b13925;border-radius:16px;background:#fff5eb;color:#4f2314;font-family:sans-serif">
+    <strong>页面资源加载异常</strong>
+    <p id="boot-fallback-msg" style="margin:8px 0 12px;font-size:14px">请刷新页面重试，或清除浏览器缓存后重新打开。</p>
+    <button type="button" onclick="location.reload(true)" style="border:2px solid #193954;background:#ffba3e;color:#132f4b;padding:8px 16px;border-radius:10px;font-weight:700;cursor:pointer">重新加载</button>
+  </div>
+
+  <script src="engine.js?v=3.0.1"></script>
+  <script src="data.js?v=3.0.1"></script>
+  <script src="art.js?v=3.0.1"></script>
+  <script src="app.js?v=3.0.1"></script>
 </body>
 </html>

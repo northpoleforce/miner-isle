@@ -1,12 +1,21 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s =>
-  String(s ?? '')
+  String(s === null || s === undefined ? '' : s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+
+window.addEventListener('error', function (ev) {
+  var box = document.getElementById('boot-fallback');
+  var msg = document.getElementById('boot-fallback-msg');
+  if (box && !document.querySelector('#view-home > *')) {
+    box.hidden = false;
+    if (msg && ev && ev.message) msg.textContent = '运行环境异常：' + ev.message + '。请刷新或尝试使用最新版浏览器打开。';
+  }
+});
 
 const paths = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z',
@@ -74,7 +83,15 @@ let profile = {
 
 try {
   const saved = !guest && JSON.parse(localStorage.getItem(storageKey));
-  if (saved?.done?.length === STAGE_COUNT && saved?.errors?.length === STAGE_COUNT && saved?.first?.length === STAGE_COUNT) {
+  if (
+    saved &&
+    saved.done &&
+    saved.done.length === STAGE_COUNT &&
+    saved.errors &&
+    saved.errors.length === STAGE_COUNT &&
+    saved.first &&
+    saved.first.length === STAGE_COUNT
+  ) {
     Object.assign(profile, saved);
   }
 } catch {}
@@ -103,7 +120,7 @@ let audio,
 function beep(notes = [392, 523, 659]) {
   if (muted) return;
   try {
-    audio ||= new AudioContext();
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
     audio.resume();
     notes.forEach((frequency, i) => {
       const osc = audio.createOscillator(),
@@ -148,9 +165,9 @@ const ui = {
 
 // Onboarding form state (synced with Isle.recommendPlan)
 let iv = {
-  goal: profile.plan?.goal || 'explain',
-  backgrounds: profile.plan?.backgrounds ? [...profile.plan.backgrounds] : ['ai_user'],
-  minutes: profile.plan?.minutes || 10,
+  goal: (profile.plan && profile.plan.goal) || 'explain',
+  backgrounds: profile.plan && profile.plan.backgrounds ? [...profile.plan.backgrounds] : ['ai_user'],
+  minutes: (profile.plan && profile.plan.minutes) || 10,
   analogy: profile.analogy || 'subtitle',
   calib500: null,
   calib800: null
@@ -276,7 +293,8 @@ function redrawCanvas() {
   last = -1;
   frame(performance.now());
 }
-reduced.addEventListener?.('change', redrawCanvas);
+if (reduced && reduced.addEventListener) reduced.addEventListener('change', redrawCanvas);
+else if (reduced && reduced.addListener) reduced.addListener(redrawCanvas);
 
 /* ==================== HEADER & VIEW ROUTER ==================== */
 function syncHeader() {
@@ -1130,7 +1148,12 @@ function panel() {
       )}<button type="submit">发出抽测光束</button></form>` +
       (replayed
         ? promptTxt('对照左侧抽测记录，标记本轮不合格的矿工岛') +
-          botCards(Isle.probe(sample).answers.at(-1).map(n => `<small>新题输出：<code>${n}</code></small>`)) +
+          botCards(
+            (() => {
+              const ans = Isle.probe(sample).answers;
+              return ans[ans.length - 1].map(n => `<small>新题输出：<code>${n}</code></small>`);
+            })()
+          ) +
           `<div class="actionbar">${btn('run', ico('play') + '记录本轮抽检结论', 'cta', '', pick === -1)}</div>`
         : `<p class="status">公开样例只有 2、4、6。先向三座小岛发出一道未公开的新整数，亲眼看看谁露馅！</p>`);
   } else if (stage === 2) {
@@ -1481,14 +1504,14 @@ function setRoute(n) {
 }
 
 function buildSailShareText() {
-  const rec = profile.routes?.[routeNum];
+  const rec = profile.routes && profile.routes[routeNum];
   if (!rec) return `【矿工岛 · 改造赛挑战】航线 ${routeNum}：目标 ≥${route.hit} 题、≤${route.ms} ms、≤${route.cost} 点。不带剧透，看看你能找到几种达标改装？`;
   return `【矿工岛 · 不泄底战报】航线 ${routeNum}\n已发现 ${rec.builds.length}/${route.wins.length} 种达标改装｜最佳耗时 ${rec.speed} ms｜最低成本 ${rec.cost} 点\n你能不看解法，在预算 ${route.cost} 点内刷新纪录吗？（打开矿工岛 → 实战工坊载入 ${routeNum}）`;
 }
 
 function paintSail() {
   const b = Isle.build(hull, parts),
-    record = profile.routes?.[routeNum];
+    record = profile.routes && profile.routes[routeNum];
   const checked = Isle.fits(b, route);
   const stats = [
     ['答对', b.hit, '题', b.hit >= route.hit],
@@ -1555,8 +1578,9 @@ function launch() {
     routeMsg = '📡 试跑观测：' + issues.join('，') + '。试试只换一张卡，看看另外两项指标怎么取舍。';
     beep([330, 247]);
   } else {
-    profile.routes ||= {};
-    const saveTo = (profile.routes[routeNum] ||= { builds: [], speed: b.ms, cost: b.cost });
+    if (!profile.routes) profile.routes = {};
+    if (!profile.routes[routeNum]) profile.routes[routeNum] = { builds: [], speed: b.ms, cost: b.cost };
+    const saveTo = profile.routes[routeNum];
     const id = [hull, ...parts.slice().sort()].join('.');
     const repeats = saveTo.builds.includes(id);
     if (!repeats) saveTo.builds.push(id);
@@ -1936,11 +1960,21 @@ const dialog = $('#popup');
 function popup(title, html) {
   $('#dialog-title').textContent = title;
   $('#inside').innerHTML = html;
-  if (!dialog.open) dialog.showModal();
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+    dialog.classList.add('dialog-fallback');
+  }
   dialog.scrollTop = 0;
 }
 function closePopup() {
-  if (dialog.open) dialog.close();
+  if (typeof dialog.close === 'function') {
+    if (dialog.open) dialog.close();
+  } else {
+    dialog.removeAttribute('open');
+    dialog.classList.remove('dialog-fallback');
+  }
 }
 
 const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
@@ -2088,7 +2122,7 @@ function download(filename, source, type) {
 }
 
 function copyText(text, label = '已复制到剪贴板') {
-  if (navigator.clipboard?.writeText) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(
       () => toast(label),
       () => toast('请手动全选复制上方文本')
@@ -2104,10 +2138,10 @@ function receipt() {
     JSON.stringify(
       {
         game: 'Miner Isle 2',
-        uiVersion: '3.0',
+        uiVersion: '3.0.1',
         status: 'Local practice only. Unverified self-report.',
         exported: new Date().toISOString(),
-        archetype: profile.plan?.archetypeId || 'direct',
+        archetype: (profile.plan && profile.plan.archetypeId) || 'direct',
         track: (IsleData.tracks[profile.path] || IsleData.tracks[0]).name,
         progress: Isle.levels.map((name, i) => ({
           name,
@@ -2140,7 +2174,8 @@ function another() {
 }
 
 function focusPlay() {
-  if (innerWidth <= 760) $('#mission')?.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
+  var m = $('#mission');
+  if (innerWidth <= 760 && m && m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' });
 }
 
 /* ==================== GLOBAL EVENT DELEGATION ==================== */
@@ -2433,7 +2468,10 @@ document.addEventListener('click', e => {
       useHelp();
       hint = !hint;
       panel();
-      if (hint) $('.coach')?.scrollIntoView({ block: 'nearest' });
+      if (hint) {
+        var cEl = $('.coach');
+        if (cEl && cEl.scrollIntoView) cEl.scrollIntoView({ block: 'nearest' });
+      }
       break;
     case 'next':
       if (stage === STAGE_COUNT - 1) navigate('profile');
@@ -2588,7 +2626,7 @@ document.addEventListener('click', e => {
         ugcRes = Isle.evaluateChallenge(ugcActive, ugcPick);
         if (ugcRes.ok) {
           const code = Isle.encodeChallenge(ugcActive);
-          profile.ugcSolved ||= [];
+          if (!profile.ugcSolved) profile.ugcSolved = [];
           if (!profile.ugcSolved.includes(code)) {
             profile.ugcSolved.push(code);
             save();
@@ -2619,7 +2657,7 @@ document.addEventListener('click', e => {
         const code = Isle.encodeChallenge(card);
         ugcCodeOut = code;
         ugcErr = '';
-        profile.ugcCreated ||= [];
+        if (!profile.ugcCreated) profile.ugcCreated = [];
         if (!profile.ugcCreated.includes(code)) {
           profile.ugcCreated.push(code);
           save();

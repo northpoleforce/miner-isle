@@ -227,7 +227,7 @@ def run(browser, width, height, target, dest):
             act("receipt", scope="#view-profile")
         report = json.loads(download.value.path().read_text())
         assert report["game"] == "Miner Isle 2"
-        assert report["uiVersion"] == "3.0"
+        assert str(report["uiVersion"]).startswith("3.")
         assert report["codeCheck"] and len(report["routes"]["78109"]["builds"]) == 2
         assert len(report["ugcChallenges"]) == 1
         assert report["progress"][0]["independentFirstPass"] is False

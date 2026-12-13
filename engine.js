@@ -454,10 +454,10 @@ const Isle = (() => {
     if (!Array.isArray(card.opts) || card.opts.length !== 3) throw new Error('须提供 3 个候选方案');
 
     const opts = card.opts.map((o, idx) => {
-      const name = String(o?.name || names[idx]).trim().slice(0, 12);
-      const metric = Number(o?.metric);
-      const ms = Number(o?.ms);
-      const cost = Number(o?.cost);
+      const name = String((o && o.name) || names[idx]).trim().slice(0, 12);
+      const metric = Number(o && o.metric);
+      const ms = Number(o && o.ms);
+      const cost = Number(o && o.cost);
       if (!Number.isFinite(metric) || metric < 0 || metric > 1000) throw new Error(`方案 ${idx + 1} 指标无效`);
       if (!Number.isInteger(ms) || ms < 10 || ms > 10000) throw new Error(`方案 ${idx + 1} 耗时无效`);
       if (!Number.isInteger(cost) || cost < 1 || cost > 200) throw new Error(`方案 ${idx + 1} 成本无效`);
