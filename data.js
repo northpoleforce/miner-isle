@@ -54,7 +54,7 @@ const IsleData = (() => {
       short: '运维排障',
       hook: '快照份额为 0 时，先分清无请求、协议字段错还是 Tempo 周期未结算。',
       map: 'UID = 可被替换的席位 · Immunity = 保护期 · Tempo/Epoch = 周期结算节拍',
-      limit: '类比边界：保护期只保席位不保收益，链上快照不能直接替代服务日志。'
+      limit: '类比边界：保护期降低淘汰风险，不保证收益，链上快照不能直接替代服务日志。'
     },
     vote: {
       id: 'vote',
@@ -129,6 +129,19 @@ const IsleData = (() => {
     }
   ];
 
+  // Scenario -> natural starting island mapping so switching scenarios aligns with the learner's focus.
+  const scenarioRoutes = {
+    exam: { startStage: 0, note: '从第 1 岛顺序体验限时交卷与评分反转' },
+    delivery: { startStage: 0, note: '从第 1 岛直击超时拒收与硬约束' },
+    ranked: { startStage: 0, note: '从第 1 岛看清相对排位与份额变化' },
+    api: { startStage: 0, note: '从第 1 岛切入 SLA 时延与规范交付' },
+    eval: { startStage: 1, note: '直入第 2 岛验证席，用留出样本抓背题' },
+    ops: { startStage: 4, note: '直入第 5 岛运维诊室，排查保护期与三零分快照' },
+    vote: { startStage: 2, note: '直入第 3 岛，亲手拉动 κ=50% 裁剪与多数边界' },
+    ledger: { startStage: 3, note: '直入第 4 岛，拆清四本账与返工亏损压力测试' },
+    mech: { startStage: 1, note: '从第 2 岛反套利抽测切入，再衔接共识与规则盲点' }
+  };
+
   // Kept for backward compatibility with unit tests & profile presets.
   const quickProfiles = [
     {
@@ -169,7 +182,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · The Network',
         section: 'Subnets & Participants',
-        quote: 'Subnets, miners, validators, stakers, TAO and alpha, emissions, and epochs. A subnet is an independent incentive market, identified by an integer netuid.',
+        quote: "Bittensor is a blockchain (the subtensor chain) that coordinates and pays for useful work.",
         zhNote: '官方将 Bittensor 定义为由多个独立激励市场（子网）及矿工、验证者、质押者等角色组成的网络。',
         url: 'https://www.bittensor.com/docs/concepts/network#subnets'
       }
@@ -243,10 +256,10 @@ const IsleData = (() => {
       check: '误差 2 和误差 5 哪个更好？误差类指标越低越好，先看评分方向！',
       ref: {
         source: 'Bittensor Docs · Validating Guide',
-        section: 'Scoring & Collateral',
-        quote: 'set-weights is the one entry point. It conforms your weights to the subnet\'s hyperparameters (max-weight clip, u16 quantization, minimum weight count).',
-        zhNote: '原始评分会经子网超参数规范化与量化后，再以权重形式提交上链。',
-        url: 'https://www.bittensor.com/docs/guides/validating#scoring-and-collateral'
+        section: 'Set Weights',
+        quote: "It conforms your weights to the subnet's hyperparameters",
+        zhNote: '验证者按子网规则把评分转成权重，提交时还要满足权重约束。',
+        url: 'https://www.bittensor.com/docs/guides/validating#set-weights'
       }
     },
 
@@ -260,7 +273,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Validating Guide',
         section: 'Set Weights',
-        quote: "set-weights is the one entry point. It conforms your weights to the subnet's hyperparameters and submits via whichever path the subnet runs.",
+        quote: "set-weights is the one entry point.",
         zhNote: '验证者用 set-weights 提交符合子网约束的矿工推荐权重向量。',
         url: 'https://www.bittensor.com/docs/guides/validating#set-weights'
       }
@@ -303,11 +316,11 @@ const IsleData = (() => {
       plain: '保留某档矿工权重所需的最低累计有效权益比例（教学示例 κ=0.5）。',
       check: 'κ 是矿工及格率吗？不是，它是验证者有效权益的支持门槛。',
       ref: {
-        source: 'Bittensor Docs · Consensus Internals',
-        section: 'Consensus Mechanism',
-        quote: 'Yuma Consensus (YC) is a critical algorithmic process within Bittensor, which runs on-chain within Subtensor.',
+        source: 'Learn Bittensor · Yuma Consensus',
+        section: 'Clipping',
+        quote: "Kappa is a configurable hyperparameter with default: κ = 0.5",
         zhNote: 'κ 参数决定了计算每列权重共识上限所需的累计权益支持比例。',
-        url: 'https://www.bittensor.com/docs/internals/consensus#consensus-mechanism'
+        url: 'https://guides.learnbittensor.org/learn/yuma-consensus#clipping'
       }
     },
     {
@@ -320,7 +333,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Emissions',
         section: 'The Per-Tempo Split',
-        quote: "Per-block alpha_out is divided as it accrues by the subnet's emission weight vector [burn, recycle, owner, validator, miner] and its gamma shares.",
+        quote: "emission weight vector [burn, recycle, owner, validator, miner] and its gamma shares",
         zhNote: '每个子网按所有者在链上约束内设定的发行权重向量拆分协议激励桶。',
         url: 'https://www.bittensor.com/docs/concepts/emissions#the-per-tempo-split'
       }
@@ -351,7 +364,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Chain Consensus',
         section: 'Chain Consensus & Yuma',
-        quote: 'Subtensor separates block production from finality: Only approved authorities can author blocks or vote on finality.',
+        quote: "Chain consensus decides who may produce blocks",
         zhNote: '底层链共识（PoA 下的 Aura + GRANDPA）决定账本出块与最终性，与子网内 Yuma 分属两层。',
         url: 'https://www.bittensor.com/docs/concepts/chain-consensus#chain-consensus-and-yuma-consensus'
       }
@@ -366,7 +379,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · The Network',
         section: 'Emissions and Epochs',
-        quote: 'Each subnet runs on a cycle (its tempo): validators submit weights over miners during the epoch, and at the epoch boundary emissions are distributed.',
+        quote: "validators submit weights over miners during the epoch",
         zhNote: '每个子网按各自 Tempo 周期运行，验证者在周期内提交权重，周期边界统一结算。',
         url: 'https://www.bittensor.com/docs/concepts/network#emissions-and-epochs'
       }
@@ -382,7 +395,7 @@ const IsleData = (() => {
         source: 'Bittensor Docs · Mining Guide',
         section: 'UID Capacity and Eviction',
         quote: 'A subnet has a fixed number of UID slots: default 256, owner-trimmable down to a floor of 64. When the subnet is full, each new registration evicts one existing neuron.',
-        zhNote: '子网默认 256 个固定 UID 席位，满员时新注册会淘汰非保护期内淘汰分最低的节点。',
+        zhNote: 'UID 是子网内的席位编号。席位数可配置，满员后新注册需要腾出位置。',
         url: 'https://www.bittensor.com/docs/guides/mining#3-uid-capacity-and-eviction'
       }
     },
@@ -396,7 +409,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Wallets & Keys',
         section: 'Security Model',
-        quote: 'Match each key to the least-trusted machine that needs it: Keep the hardware-held key for recovery and high-impact operations.',
+        quote: "Match each key to the least-trusted machine that needs it",
         zhNote: '遵循最小权限原则：高权限冷钥离线妥善保管，日常运行身份与热钥分离。',
         url: 'https://www.bittensor.com/docs/concepts/wallets#security-model'
       }
@@ -411,7 +424,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Mining Guide',
         section: 'Watch Your Standing',
-        quote: 'Register a hotkey on a subnet, publish your axon, and keep your UID.',
+        quote: "btcli query metagraph --netuid 1 --json",
         zhNote: '链上快照只反映特定区块的链上状态，排错时必须结合服务日志与周期节拍对照。',
         url: 'https://www.bittensor.com/docs/guides/mining#5-watch-your-standing'
       }
@@ -421,13 +434,13 @@ const IsleData = (() => {
       icon: '🛡️',
       plainTitle: '新节点防被踢的席位护盾',
       term: 'Immunity / Pruning',
-      plain: '新注册节点在保护期内免于满员淘汰；期满后按淘汰分竞争席位。',
-      check: '保护期保证能赚到钱吗？不保证！它只护住 UID 席位，不保底收益。',
+      plain: '新节点通常优先保留。非保护节点过少时，保护期内也可能被替换。',
+      check: '保护期保证能赚到钱吗？不保证！保护期只影响淘汰顺序。',
       ref: {
         source: 'Bittensor Docs · Immunity Period',
         section: 'How It Works',
-        quote: 'When a subnet is at max_allowed_uids, each new registration must recycle an existing slot. get_neuron_to_prune scans every UID and treats a neuron as immune while current_block - registration_block < immunity_period.',
-        zhNote: '当且仅当经过区块严格小于 immunity_period 时受保护，等于保护期即解除保护。',
+        quote: "the chain instead prunes the lowest-emission immune neuron",
+        zhNote: '经过区块小于保护期时通常优先保留。若非保护节点过少，协议可能改选保护期内发行量最低的节点。',
         url: 'https://www.bittensor.com/docs/hyperparameters/immunity-period#how-it-works'
       }
     },
@@ -457,7 +470,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Staking & Pools',
         section: 'The Pool',
-        quote: "Each subnet's pool is a weighted balancer pool: two reserves, TAO (SubnetTAO) and alpha (SubnetAlphaIn), plus a pair of weights.",
+        quote: "Staking on a subnet is not a deposit — it is a swap",
         zhNote: '质押者通过子网池参与权益委托，承担池价滑点与波动风险，并非保本收息。',
         url: 'https://www.bittensor.com/docs/concepts/staking-pools#the-pool'
       }
@@ -472,7 +485,7 @@ const IsleData = (() => {
       ref: {
         source: 'Bittensor Docs · Validating Guide',
         section: 'Permits',
-        quote: 'Every epoch, the chain recomputes validator permits from the current stake distribution: the top K neurons by stake weight get one, where K is MaxAllowedValidators.',
+        quote: "the top K neurons by stake weight get one",
         zhNote: '链上每轮按当前权益重新计算前 K 名授予验证许可（默认 128），无许可设权不生效。',
         url: 'https://www.bittensor.com/docs/guides/validating#permits'
       }
@@ -480,16 +493,16 @@ const IsleData = (() => {
     {
       tier: 'D',
       icon: '💬',
-      plainTitle: 'AI 计费字数单位（非代币）',
+      plainTitle: '模型处理的文本片段',
       term: 'API Token (词元)',
-      plain: '大模型推理按输入输出文字长度计费的计量单位，与区块链代币无关。',
+      plain: '词元是模型处理的文本单位。服务可按输入、输出词元数计费，词元数不等于字数。',
       check: '处理 1,000 API token 赚 1,000 代币吗？不会，纯属同名异义！',
       ref: {
         source: 'Chutes · Public Pricing Example',
         section: 'Inference Billing',
-        quote: 'Hosted model inference is priced per input/output API token or GPU time—completely separate from on-chain TAO or subnet Alpha emissions.',
+        quote: "Uses listed input and output token rates, before caching or account discounts.",
         zhNote: '真实推理子网（如 Chutes）按词元向客户收费，与链上协议代币属于两套独立计价体系。',
-        url: 'https://chutes.ai/pricing'
+        url: 'https://chutes.ai/pricing#estimate-heading'
       }
     },
 
@@ -503,7 +516,7 @@ const IsleData = (() => {
       ref: {
         source: 'Learn Bittensor · Yuma Consensus',
         section: 'Bonding Mechanics',
-        quote: 'Yuma Consensus resolves the matrix of rankings into two emissions vectors—one each for miners and validators, using bonds to reward validators who spot high-performing miners early.',
+        quote: "This then updates an exponential moving average (EMA) bond",
         zhNote: 'Bonds 是算法内的跨期绑定权重，奖励准确识别优质矿工的验证者，绝非现实债券。',
         url: 'https://guides.learnbittensor.org/learn/yuma-consensus#bonding-mechanics'
       }
@@ -530,8 +543,31 @@ const IsleData = (() => {
     conceptByTerm[c.term] = c;
   });
 
-  // 3 foundational cards shown FIRST in Onboarding Step 1 (Concept-Earlier!).
+  // 3 foundational cards shown FIRST in Onboarding Step 1 (Concept-Earlier + Interactive Canvas Sync!).
   const starterConceptTerms = ['Subnet 子网', 'Miner 矿工', 'Validator 验证者'];
+  const starterCanvasSync = [
+    {
+      term: 'Subnet 子网',
+      focus: 'all',
+      highlightBot: -1,
+      stageIdx: 0,
+      caption: '🏝️ 整片海域是一座子网工作岛：专攻一类 AI 任务，并独立规定评分尺。'
+    },
+    {
+      term: 'Miner 矿工',
+      focus: 'flow',
+      highlightBot: 0,
+      stageIdx: 0,
+      caption: '🤖 同一子网的三位矿工在链外干活，按时沿光缆把 AI 结果送到灯塔。'
+    },
+    {
+      term: 'Validator 验证者',
+      focus: 'reward',
+      highlightBot: -1,
+      stageIdx: 2,
+      caption: '🗼 中央灯塔抽查打分并提交权重，经共识汇总后按份额分配协议激励。'
+    }
+  ];
 
   // Interactive hotspots on the Home pixel stage (Plain-first + Official Ref button!).
   const heroHotspots = [
@@ -544,7 +580,7 @@ const IsleData = (() => {
       top: 40,
       focus: 'lighthouse',
       bot: -1,
-      say: '定期向三座矿工岛发起抽测，把结果转成相对推荐权重提交上链。'
+      say: '定期向同一子网的三位矿工发起抽测，把结果转成相对推荐权重提交上链。'
     },
     {
       id: 'orange',
@@ -559,25 +595,25 @@ const IsleData = (() => {
     },
     {
       id: 'mint',
-      label: '🤖 矿工薄荷',
+      label: '🤖 薄荷 · 子网',
       plainTitle: '专攻一类 AI 的工作岛',
       term: 'Subnet 子网',
       left: 50,
       top: 89,
       focus: 'flow',
       bot: 1,
-      say: '在同一个子网里同场竞争——跑得最快，真的代表学会规则了吗？'
+      say: '矿工薄荷在同座子网里与伙伴同场竞争——跑得最快，真的代表学会规则了吗？'
     },
     {
       id: 'grape',
-      label: '🤖 矿工葡萄',
+      label: '🤖 葡萄 · 共识',
       plainTitle: '削掉偏心高分的统分法',
       term: 'Yuma Consensus 共识',
       left: 82.5,
       top: 76,
       focus: 'reward',
       bot: 2,
-      say: '多方权重经共识汇总分配激励，且协议奖励与客户付款分属两本账。'
+      say: '矿工葡萄提醒：多方权重经共识汇总分配 Alpha，且协议奖励与客户付款分属两本账。'
     }
   ];
 
@@ -641,7 +677,7 @@ const IsleData = (() => {
         delivery: '平台内部激励池和顾客实付餐费分开核算。',
         ranked: '赛季结算看相对份额，虚拟胜场不自动变现金。',
         api: '协议层按周期结 Alpha，商业层按 API 词元计费。',
-        eval: '留出高分决定协议桶份额，算力返工决定商业盈亏。',
+        eval: '留出评测影响验证者打分，算力返工决定商业盈亏。',
         ops: '按 Tempo 周期结算 Alpha，刚交卷未见分先查周期。',
         vote: 'κ=0.5 防少数抬分，但挡不住过半权益偏袒。',
         ledger: '学习星、任务分、Alpha 桶、客户现金严格四分账。',
@@ -695,10 +731,10 @@ const IsleData = (() => {
       icon: '⚙️',
       duration: '3 分钟',
       hook: '一张 100% 偏心票，能操控冠军吗？',
-      brief: '看画布水位柱与 κ=50% 激光线：先预测谁第一，再启动裁剪并拉动 35%↔55%！',
+      brief: '先猜谁第一。每列保留至少一半权益支持的最高权重，再加权、归一化。',
       terms: ['Yuma Consensus 共识', 'κ 共识阈值'],
-      takeawayTitle: '防少数抬分，挡不住过半偏袒',
-      takeawayBody: 'C 占 35% 时被激光线压至 20%；占 55% 时撑破防线拿到 100%。',
+      takeawayTitle: '权益、权重和最终份额是三个量',
+      takeawayBody: '先算每列的权重上限，再按权益加权，最后除以所有列的总分。',
       nextPreview: '04 四账港湾 · 拆清四本账'
     },
     {
@@ -730,7 +766,7 @@ const IsleData = (() => {
       brief: 'A 看护盾保护期（10,800 vs 10,801）；B 对三台 0% 节点做排错听诊！',
       terms: ['Immunity / Pruning', 'Metagraph 网络快照'],
       takeawayTitle: '先查日志与周期，别盲换显卡',
-      takeawayBody: '保护期只护席位不保收益；0% 可能是无请求、字段错或结算滞后。',
+      takeawayBody: '保护期不保证席位或收益；0% 可能是无请求、字段错或结算滞后。',
       nextPreview: '06 远航区 · 误差反向新合约'
     },
     {
@@ -788,7 +824,7 @@ const IsleData = (() => {
       evalFocus: '区分「推理词元」「客户账单」「算力成本」与「Alpha 分配」。',
       trap: '公开定价只证明标价，不能直接推出净利润。',
       links: [
-        ['公开定价', 'https://chutes.ai/pricing'],
+        ['公开定价', 'https://chutes.ai/pricing#estimate-heading'],
         ['矿工仓库', 'https://github.com/chutesai/chutes-miner']
       ]
     },
@@ -947,8 +983,10 @@ const IsleData = (() => {
   return {
     analogies,
     onboardingLevels,
+    scenarioRoutes,
     quickProfiles,
     starterConceptTerms,
+    starterCanvasSync,
     heroHotspots,
     theaterActs,
     islands,

@@ -1,7 +1,7 @@
 # 矿工岛 · Miner Isle
 
 **先用 30 秒极简概念启蒙看懂 Bittensor，悬浮「📖 原典」直读官方指南原文，再在像素群岛与共创工坊亲手拨动规则、验证真学会。**  
-一款零依赖离线运行的游戏化 Bittensor Mining 与生态学习指南（**v3.5.0**），参加 **Proof of Intelligence · 深圳站** 赛道二「工具与基础设施」重点推荐方向。
+一款零依赖离线运行的游戏化 Bittensor Mining 与生态学习指南（**v3.5.2**），参加 **Proof of Intelligence · 深圳站** 赛道二「工具与基础设施」重点推荐方向。
 
 ![矿工岛主界面与个性化引导](assets/preview.png)
 
@@ -12,7 +12,8 @@
 | 交付物 | 入口 | 说明 |
 |---|---|---|
 | 🌐 **在线试玩地址（HTTPS）** | https://northpoleforce.top/miner-isle/ | 腾讯云新加坡轻量服务器 + Cloudflare CDN 托管（访客演示：`?demo=1`；改造赛直达：`?route=78109`） |
-| 📽️ **在线六页路演演示** | https://northpoleforce.top/miner-isle/pitch.html ｜ [本地 PDF](output/pdf/Miner-Isle.pdf) | 方向键翻页，含实时像素画布与 6 页完整路演结构；[在线 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf) |
+| 🎬 **路演情景导入《最后一盏灯》** | [last-light.html](last-light.html) ｜ [离线单文件](output/The-Last-Light.html) | 基于 `tona-lin/the-last-light` 全面重构并统一至矿工岛视觉体系的双语互动情景开场，60 秒体验全城停电与三方协作，无缝衔接路演正片与矿工岛试玩 |
+| 📽️ **在线路演演示（含情景序幕）** | https://northpoleforce.top/miner-isle/pitch.html ｜ [本地 PDF](output/pdf/Miner-Isle.pdf) | 默认以互动《最后一盏灯》作为序幕（Slide 00），方向键/按钮无缝切入 6 页完整路演（直达正片：`?slide=1`）；[在线 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf) |
 | 🎮 **一键离线便携版** | [output/Miner-Isle.html](output/Miner-Isle.html) | 单文件零依赖 HTML，Chrome / Edge / Safari 断网直接打开 |
 | 🧩 **源码入口** | [index.html](index.html) | 完整模块化源码（`engine.js` / `data.js` / `art.js` / `app.js` / `style.css`），无需服务器、钱包、API 密钥或真实资金 |
 | 📖 **完整竞赛方案（6 模块标准模板）** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 严格按主办方 6 大模块模板编写，含 Mermaid 系统闭环图与评审维度映射 |
@@ -26,7 +27,7 @@
 
 ## 核心特色：为什么这款指南与众不同
 
-1. **Less is More 极简首页 + 概念前置 2 步引导（v3.5.0 升级）**：告别“打开首页即做题”和文字墙。首页单列居中只留核心像素舞台、通俗在前/专业在后的交互气泡、`📖 官方原典 ↗` 悬浮卡按钮与 1 主 2 次入口；引导精简为 30 秒 2 步（**第 1 步先认识 Subnet / Miner / Validator 3 位核心主角 → 第 2 步按 L1/L2/L3 分级每类严格仅限 3 个准确场景**，如 L1 仅保留「📝 阅卷考试 / 🛵 限时外卖 / 🏆 游戏排位」）；全站 24 个概念均采用「图标+通俗白话在前 → 专业术语在后」并附带真实 Bittensor 官方指南原文悬浮卡及 `#anchor` 片段直达链接。
+1. **Less is More 极简首页 + 概念前置 2 步引导（v3.5.0 升级）**：告别“打开首页即做题”和文字墙。首页单列居中只留核心像素舞台、通俗在前/专业在后的交互气泡、`📖 官方原典 ↗` 悬浮卡按钮与 1 主 2 次入口；引导精简为 30 秒 2 步（**第 1 步先认识 Subnet / Miner / Validator 3 位核心主角 → 第 2 步按 L1/L2/L3 分级每类严格仅限 3 个准确场景**，如 L1 仅保留「📝 阅卷考试 / 🛵 限时外卖 / 🏆 游戏排位」）；全站 24 个概念均采用「图标+通俗白话在前 → 专业术语在后」并附来源卡。协议概念引用 Bittensor 文档，词元计费引用 Chutes 的服务定价示例。
 2. **六关核心群岛：同一组矿工，切换五种视角**：
    | 关卡 | 角色视角 | 核心交互 | 掌握的本质能力 |
    |---|---|---|---|
@@ -45,9 +46,10 @@
 
 ---
 
-## 现场 3 分钟演示路线
+## 现场 3 分 30 秒演示路线
 
-1. **起点访谈（25 秒）**：打开 `output/Miner-Isle.html?demo=1`，点「起点访谈」，分别切一次「零基础手机党」和「后端工程师」，展示个性化培养单与类比切换。
+0. **情景导入《最后一盏灯》（35 秒）**：打开 `pitch.html`（默认进入互动序幕 `last-light.html`），从 20:00 海湾夜景一键触发「全城停电了！」，快速体验提案者 / 贡献者 / 验证者点亮城市三区与远方矿工岛红白灯塔，点击「进入路演第 1 页：矿工岛」自然破题。
+1. **起点访谈与概念启蒙（25 秒）**：打开 `output/Miner-Isle.html?demo=1`，展示 30 秒 2 步概念启蒙、L1/L2/L3 分级场景与「📖 官方原典」悬浮卡。
 2. **第 1 关反转（30 秒）**：选「均衡」重跑（`9 ÷ 24 = 37.5%`）；切到 `800 ms` 选「深思」拿到 `40%`；可再切 `300 ms` 看薄荷同时超时。
 3. **第 2–3 关双博弈（55 秒）**：在「识破背题」请评委报一个非 `2/4/6` 的整数看薄荷归零；在「共识实验」预测小橘获胜、运行 Yuma 裁剪（薄荷 `44.5% → 24.1%`），再切 `C 占 55%` 看薄荷反超至 `100%`。
 4. **第 4–6 关与工坊（55 秒）**：展示第 4 关「四本账单」返工转亏、第 5 关「零分快照排查」、第 6 关「误差越低越好」陌生迁移；打开「实战工坊」载入航线 `78109` 展示 1 点最低成本与 60 ms 最快速度双解、导出 JSON 给 `verify.py` 复算，并展示「共创挑战」生成离线 `MI1-...` 挑战码与「代码工坊」导出 `miner.py`。
@@ -68,6 +70,8 @@
 - [08 · 学员随身指南（零门槛 A/B/C 三扇门自选试学）](docs/08-learner-pocket-guide.md)
 - [09 · 产品需求分析与 UI/UX 交互设计规范（v3：极简首页 + 概念启蒙 + 轻游戏框架重构设计）](docs/09-prd-uiux-redesign.md)
 - [10 · 产品关键决策变更记录（ADR）与「去文字化」游戏方案选型（Notion 原生版）](docs/10-notion-design-decision-log.md)
+- [11 · 松果CAM（PineaCAM）硬件节目效果与 AI 伴学桌宠 PRD](docs/11-pineacam-show-companion-prd-notion.md)
+- [12 · 《最后一盏灯》视觉风格统一与路演情景导入整合设计](docs/12-last-light-roadshow-intro.md)
 
 ---
 

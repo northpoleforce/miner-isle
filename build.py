@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent
 version = (root / "VERSION").read_text(encoding="utf-8").strip()
 assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", version), f"Invalid VERSION: {version}"
 
-ASSETS = ("style.css", "engine.js", "data.js", "art.js", "app.js")
+ASSETS = ("style.css", "engine.js", "data.js", "art.js", "pineacam.js", "app.js")
 
 
 def sha8(path: Path) -> str:
@@ -29,7 +29,7 @@ index_updated = re.sub(
     index_src,
     count=1,
 )
-for js in ("engine.js", "data.js", "art.js", "app.js"):
+for js in ("engine.js", "data.js", "art.js", "pineacam.js", "app.js"):
     index_updated = re.sub(
         rf'src="{re.escape(js)}(?:\?[^"]*)?"',
         f'src="{js}?h={asset_hashes[js]}"',
@@ -67,7 +67,7 @@ css_match = re.search(r'<link\s+rel="stylesheet"\s+href="style\.css(?:\?[^"]*)?"
 assert css_match, "Missing stylesheet link in index.html"
 page = page[: css_match.start()] + f"<style>{css}</style>" + page[css_match.end() :]
 
-for src in ("engine.js", "data.js", "art.js", "app.js"):
+for src in ("engine.js", "data.js", "art.js", "pineacam.js", "app.js"):
     code = (root / src).read_text(encoding="utf-8")
     assert "</script>" not in code, f"Unexpected </script> inside {src}"
     pattern = rf'<script\s+src="{re.escape(src)}(?:\?[^"]*)?"></script>'
@@ -79,6 +79,22 @@ out_dir = root / "output"
 out_dir.mkdir(exist_ok=True)
 dest_html = out_dir / "Miner-Isle.html"
 dest_html.write_text(page, encoding="utf-8")
+
+# 2b. Assemble zero-dependency single-file Roadshow Scenario Opening (output/The-Last-Light.html).
+ll_src_path = root / "last-light.html"
+dest_ll = out_dir / "The-Last-Light.html"
+if ll_src_path.exists():
+    ll_page = ll_src_path.read_text(encoding="utf-8")
+    for src in ("engine.js", "art.js"):
+        code = (root / src).read_text(encoding="utf-8")
+        pattern = rf'<script\s+src="{re.escape(src)}(?:\?[^"]*)?"></script>'
+        match = re.search(pattern, ll_page)
+        if match:
+            ll_page = ll_page[: match.start()] + f"<script>{code}</script>" + ll_page[match.end() :]
+    ll_page = ll_page.replace("location.href = 'pitch.html?slide=1'", "location.href = '../pitch.html?slide=1'")
+    ll_page = ll_page.replace("location.href = 'index.html?demo=1'", "location.href = 'Miner-Isle.html?demo=1'")
+    ll_page = ll_page.replace('href="index.html?demo=1"', 'href="Miner-Isle.html?demo=1"')
+    dest_ll.write_text(ll_page, encoding="utf-8")
 
 # 3. Emit lightweight version.json manifest for runtime update watchdog.
 manifest = {
@@ -106,15 +122,21 @@ kit_files = [
     "engine.js",
     "data.js",
     "art.js",
+    "pineacam.js",
     "app.js",
+    "last-light.html",
     "pitch.html",
     "build.py",
     "verify.py",
     "assets/icon.svg",
     "assets/preview.png",
+    *[str(p.relative_to(root)) for p in sorted((root / "assets" / "sfx").glob("*.mp3"))],
     "tests/engine.test.js",
     "tests/flow.py",
+    "tests/pineacam.test.py",
+    "tests/last_light_pitch.py",
     "output/Miner-Isle.html",
+    "output/The-Last-Light.html",
     "output/version.json",
     "output/pdf/Miner-Isle.pdf",
     *[str(p.relative_to(root)) for p in sorted((root / "docs").glob("*.md"))],

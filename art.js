@@ -356,17 +356,20 @@ const Archipelago = (() => {
         dy = y - 80;
       const viz = opts.viz || null;
       const isTimedOut = viz && viz.kind === 'deadline' && viz.times && viz.times[i] > viz.limit;
-      const isAlert = alertBot === i || isTimedOut;
+      const isContractBlocked = viz && viz.kind === 'contract' && viz.revealed && viz.feasible && !viz.feasible[i];
+      const isNoReq = viz && viz.kind === 'snapshot' && i === 0;
+      const isAlert = alertBot === i || isTimedOut || isContractBlocked || isNoReq;
       const isHi = highlightBot === i;
       for (let k = 0; k < 42; k++) {
         const f = k / 42,
           xx = 180 + dx * f,
           yy = 80 + dy * f;
+        if (isNoReq && k > 14 && k < 28) continue; // Broken link for UID 7 (0 requests)
         rect(xx - 1, yy, 4, 3, isAlert ? '#9c3a2b' : isHi ? '#ffba3e' : '#256d89');
         rect(xx, yy, 2, 2, isAlert ? '#ffb09c' : k % 3 ? '#e1ffe9' : '#72dfdf');
       }
-      if (isTimedOut) {
-        // Draw glowing red deadline barrier gate blocking the timed-out miner!
+      if (isTimedOut || isContractBlocked) {
+        // Draw glowing red deadline/limit barrier gate blocking the out-of-spec miner!
         const gx = 180 + dx * 0.48,
           gy = 80 + dy * 0.48;
         const pulse = Math.sin(t * 0.012) > 0 ? '#ff5c45' : '#ff946b';
@@ -377,6 +380,19 @@ const Archipelago = (() => {
         const stuckF = 0.54 + 0.34 * Math.abs(Math.sin(t * 0.002 + i));
         diamond(180 + dx * stuckF, 80 + dy * stuckF, 4, 4, ink);
         diamond(180 + dx * stuckF, 80 + dy * stuckF, 3, 3, '#ff7d66');
+      } else if (viz && viz.kind === 'snapshot') {
+        // Stage 5B: visualize 3 distinct 0% diagnoses on the cables
+        if (i === 1) {
+          // Schema error: broken orange packet stalls mid-way
+          const f1 = 0.35 + 0.15 * Math.sin(t * 0.006);
+          diamond(180 + dx * f1, 80 + dy * f1, 4, 4, ink);
+          diamond(180 + dx * f1, 80 + dy * f1, 3, 3, '#ff9f43');
+        } else if (i === 2) {
+          // Lagging epoch: healthy green packets arrive cleanly at lighthouse!
+          const f2 = 1 - ((t * 0.00045 + 0.2) % 1);
+          diamond(180 + dx * f2, 80 + dy * f2, 4, 4, ink);
+          diamond(180 + dx * f2, 80 + dy * f2, 3, 3, '#6cf2b4');
+        }
       } else {
         const speed = focus === 'flow' || focus === 'reward' ? 0.00055 : 0.00026;
         const rawF = action ? Math.max(0, 1 - action) : (t * speed + i * 0.32) % 1;
@@ -428,13 +444,13 @@ const Archipelago = (() => {
         }
       }
 
-      // Stage 3: Yuma miniature clipping bars & horizontal kappa laser line!
+      // Stage 3: Yuma weighted scores before normalization. Zero scores have zero height.
       if (viz && viz.kind === 'yuma' && viz.raw && viz.after) {
         const bx = x + 22,
           by = y - 4,
           maxH = 26;
-        const hRaw = Math.max(2, Math.round(viz.raw[i] * maxH));
-        const hAfter = Math.max(2, Math.round(viz.after[i] * maxH));
+        const hRaw = Math.round(viz.raw[i] * maxH);
+        const hAfter = Math.round(viz.after[i] * maxH);
         rect(bx - 1, by - maxH - 1, 9, maxH + 2, ink);
         rect(bx, by - maxH, 7, maxH, '#e5f2f7');
         if (viz.revealed && hRaw > hAfter) {
@@ -445,6 +461,41 @@ const Archipelago = (() => {
         rect(bx, by - (viz.revealed ? hAfter : hRaw), 7, viz.revealed ? hAfter : hRaw, palettes[i][0]);
       }
 
+      // Stage 4: Isolated Ledger Locks between protocol & commercial accounts!
+      if (viz && viz.kind === 'ledgers') {
+        const lx = x + 15,
+          ly = y - 34;
+        const lockCol = i === 2 && viz.loss ? '#ff684c' : '#ffcf54';
+        rect(lx - 2, ly - 5, 5, 4, ink);
+        rect(lx - 1, ly - 4, 3, 2, '#eef9fc');
+        box(lx - 4, ly - 2, 9, 8, 1, ink);
+        rect(lx - 3, ly - 1, 7, 6, lockCol);
+        rect(lx, ly + 1, 1, 2, ink);
+      }
+
+      // Stage 5B: 3 distinct snapshot diagnosis badges (Disconnected X / Schema ! / Tempo Hourglass)
+      if (viz && viz.kind === 'snapshot') {
+        const sx = x + 12,
+          sy = y - 40;
+        box(sx, sy, 12, 12, 2, ink);
+        if (i === 0) {
+          box(sx + 1, sy + 1, 10, 10, 1, '#e85842');
+          line(sx + 3, sy + 3, sx + 8, sy + 8, '#fff', 1);
+          line(sx + 8, sy + 3, sx + 3, sy + 8, '#fff', 1);
+        } else if (i === 1) {
+          box(sx + 1, sy + 1, 10, 10, 1, '#f59f34');
+          rect(sx + 5, sy + 3, 2, 4, '#fff');
+          rect(sx + 5, sy + 8, 2, 2, '#fff');
+        } else {
+          box(sx + 1, sy + 1, 10, 10, 1, '#1ec494');
+          rect(sx + 3, sy + 3, 6, 1, '#fff');
+          rect(sx + 4, sy + 4, 4, 1, '#fff');
+          rect(sx + 5, sy + 5, 2, 2, '#fff');
+          rect(sx + 4, sy + 7, 4, 1, '#fff');
+          rect(sx + 3, sy + 8, 6, 1, '#fff');
+        }
+      }
+
       if (isAlert) {
         const bob = Math.round(Math.sin(t * 0.01) * 1.5);
         box(x + 12, y - 40 + bob, 11, 13, 2, ink);
@@ -453,6 +504,28 @@ const Archipelago = (() => {
         rect(x + 17, y - 31 + bob, 2, 2, '#fff');
       }
     });
+
+    // Stage 6: Top-center pixel direction arrow badge (higher ↑ vs lower ↓)
+    if (opts.viz && opts.viz.kind === 'contract') {
+      const isLow = opts.viz.dir === 'lower';
+      const bx = 180,
+        by = 15;
+      box(bx - 13, by - 10, 26, 20, 3, ink);
+      box(bx - 11, by - 8, 22, 16, 2, isLow ? '#f56e3d' : '#18b58b');
+      if (isLow) {
+        // Bold downward arrow ↓
+        rect(bx - 2, by - 5, 4, 7, '#fff');
+        rect(bx - 6, by + 1, 12, 2, '#fff');
+        rect(bx - 4, by + 3, 8, 2, '#fff');
+        rect(bx - 2, by + 5, 4, 2, '#fff');
+      } else {
+        // Bold upward arrow ↑
+        rect(bx - 2, by - 5, 4, 2, '#fff');
+        rect(bx - 4, by - 3, 8, 2, '#fff');
+        rect(bx - 6, by - 1, 12, 2, '#fff');
+        rect(bx - 2, by + 1, 4, 5, '#fff');
+      }
+    }
     for (const [x, y] of [
       [24, 174],
       [90, 81],

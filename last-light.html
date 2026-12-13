@@ -1,0 +1,2289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eaf7f8">
+  <title>最后一盏灯 · 矿工岛 Miner Isle 路演情景导入</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23193954'/%3E%3Crect x='14' y='16' width='36' height='32' rx='8' fill='%23ff9237'/%3E%3Crect x='20' y='24' width='24' height='12' rx='4' fill='%23193954'/%3E%3Crect x='24' y='27' width='5' height='6' fill='%2388ffff'/%3E%3Crect x='35' y='27' width='5' height='6' fill='%2388ffff'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #193954;
+      --ink: #132f4b;
+      --muted: #506b80;
+      --tide: #007a72;
+      --teal: #17ae98;
+      --mint: #22c6ad;
+      --sun: #ffba3e;
+      --sun-bright: #ffda66;
+      --sun-soft: #fff3cf;
+      --orange: #ff9237;
+      --purple: #9b74ea;
+      --alert: #f55d43;
+      --edge: #cadfe6;
+      --fog: #edf6f8;
+      --mint-bg: #e7f8f1;
+      --amber-bg: #fff5dc;
+      --night: #153450;
+      --round: 20px;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      --sans: ui-rounded, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 16px/1.55 var(--sans);
+      background: #ebf6f7 radial-gradient(#cfe5e9 .9px, transparent 1.1px) 0 0 / 20px 20px;
+      overflow-x: hidden;
+    }
+
+    button, a { color: inherit; font: inherit; }
+    button {
+      border: 0;
+      background: none;
+      padding: 0;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .15s ease, background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    button:disabled { cursor: default; opacity: .5; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #4c52c7; outline-offset: 3px; }
+    img, canvas { image-rendering: pixelated; }
+    h1, h2, h3, p { margin: 0; }
+
+    /* ==================== FULL-HEIGHT APP SHELL ==================== */
+    .ll-app {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 580px;
+      display: grid;
+      grid-template-rows: 64px 1fr 78px;
+    }
+
+    /* ==================== HEADER (UNIFIED WITH MINER ISLE) ==================== */
+    .ll-header {
+      position: relative;
+      z-index: 20;
+      background: #fcfffe;
+      border-bottom: 2px solid var(--navy);
+      box-shadow: 0 2px 10px rgba(19, 47, 75, .06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(14px, 3vw, 40px);
+      gap: 12px;
+    }
+    .ll-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .ll-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      flex: none;
+    }
+    .ll-mascot {
+      width: 36px;
+      height: 38px;
+      display: block;
+    }
+    .ll-brand strong {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -.6px;
+      color: var(--ink);
+    }
+    .ll-brand span {
+      font: 850 13.5px/1.1 ui-rounded, "Arial Rounded MT Bold", sans-serif;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+    .ll-act-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--mint-bg);
+      color: #006657;
+      border: 1.5px solid #9bd8c7;
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ll-header-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+    .ll-sm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1.6px solid #9db7c4;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      height: 36px;
+      padding: 0 11px;
+      font-size: 13.5px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .ll-sm-btn:hover { background: var(--fog); border-color: var(--navy); }
+    .ll-square {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.6px solid #9db7c4;
+      background: #fff;
+      color: var(--navy);
+    }
+    .ll-square:hover { background: var(--fog); border-color: var(--navy); }
+    .ll-square[aria-pressed="true"] {
+      background: var(--sun-soft);
+      border-color: var(--navy);
+      color: var(--ink);
+    }
+    .ll-skip-btn {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 12px;
+      border: 2px solid var(--navy);
+      background: var(--navy);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #0c2236;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .ll-skip-btn:hover { background: #214a6c; transform: translateY(-1px); }
+    .ll-skip-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #0c2236; }
+
+    /* ==================== STORY STAGE (COASTAL HARBOR + SKY TRANSITIONS) ==================== */
+    .story {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      border-bottom: 2px solid var(--navy);
+      background:
+        radial-gradient(#cfe5e9 .9px, transparent 1.1px) 0 0 / 20px 20px,
+        linear-gradient(180deg, #ebf6f7 0%, #dcf3f8 58%, #bce8f7 100%);
+      transition: background .65s ease, color .45s ease;
+    }
+    .story[data-sky="blackout"] {
+      color: #fff;
+      background:
+        radial-gradient(rgba(168, 224, 240, .10) 1px, transparent 1.2px) 0 0 / 22px 22px,
+        linear-gradient(180deg, #10273d 0%, #163653 56%, #1f4769 100%);
+    }
+    .story[data-sky="call"] {
+      color: #fff;
+      background:
+        radial-gradient(circle at 50% 62%, rgba(255, 186, 62, .22) 0%, rgba(255, 186, 62, 0) 44%),
+        radial-gradient(rgba(168, 224, 240, .09) 1px, transparent 1.2px) 0 0 / 22px 22px,
+        linear-gradient(180deg, #132d46 0%, #193e5d 56%, #24567a 100%);
+    }
+    .story[data-sky="dawn0"] {
+      color: #fff;
+      background:
+        radial-gradient(rgba(168, 224, 240, .09) 1px, transparent 1.2px) 0 0 / 22px 22px,
+        linear-gradient(180deg, #14304b 0%, #1a4060 58%, #235476 100%);
+    }
+    .story[data-sky="dawn1"] {
+      color: #fff;
+      background:
+        radial-gradient(circle at 22% 72%, rgba(255, 186, 62, .18) 0%, transparent 40%),
+        radial-gradient(rgba(168, 224, 240, .10) 1px, transparent 1.2px) 0 0 / 22px 22px,
+        linear-gradient(180deg, #173a59 0%, #215377 58%, #2c6d8e 100%);
+    }
+    .story[data-sky="dawn2"] {
+      color: #fff;
+      background:
+        radial-gradient(circle at 50% 70%, rgba(255, 218, 102, .22) 0%, transparent 48%),
+        radial-gradient(rgba(186, 238, 245, .12) 1px, transparent 1.2px) 0 0 / 22px 22px,
+        linear-gradient(180deg, #1d4e6f 0%, #29708e 56%, #459bb1 100%);
+    }
+    .story[data-sky="restored"] {
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 50% 34%, rgba(255, 232, 145, .42) 0%, transparent 52%),
+        radial-gradient(#cfe5e9 .9px, transparent 1.1px) 0 0 / 20px 20px,
+        linear-gradient(180deg, #eaf8fa 0%, #d4f3f7 52%, #a8e4f6 100%);
+    }
+
+    .intro {
+      text-align: center;
+      position: relative;
+      z-index: 4;
+      padding: clamp(14px, 2.8vh, 38px) 4vw 0;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 5px 16px;
+      border-radius: 99px;
+      font: 800 clamp(12.5px, 1vw, 15px)/1.2 var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      background: #fff;
+      color: var(--tide);
+      border: 1.8px solid var(--navy);
+      box-shadow: 0 3px 0 rgba(25, 57, 84, .16);
+      transition: background .35s, color .35s, border-color .35s;
+    }
+    .kicker-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+    .story[data-sky="blackout"] .kicker {
+      background: #3d1e25;
+      color: #ff9c8a;
+      border-color: #ff684c;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, .28);
+    }
+    .story[data-sky="blackout"] .kicker-dot {
+      background: #ff5c45;
+      box-shadow: 0 0 0 4px rgba(255, 92, 69, .28);
+    }
+    .story[data-sky="call"] .kicker,
+    .story[data-sky="dawn0"] .kicker,
+    .story[data-sky="dawn1"] .kicker,
+    .story[data-sky="dawn2"] .kicker {
+      background: rgba(25, 57, 84, .88);
+      color: #ffdf77;
+      border-color: rgba(255, 218, 102, .65);
+    }
+    .story[data-sky="call"] .kicker-dot,
+    .story[data-sky="dawn0"] .kicker-dot,
+    .story[data-sky="dawn1"] .kicker-dot,
+    .story[data-sky="dawn2"] .kicker-dot {
+      background: var(--sun);
+    }
+    .story[data-sky="restored"] .kicker {
+      background: var(--sun-soft);
+      color: #824d07;
+      border-color: var(--navy);
+    }
+    .story[data-sky="restored"] .kicker-dot { background: var(--teal); }
+
+    h1 {
+      position: relative;
+      display: inline-block;
+      font-size: clamp(36px, min(5.4vw, 8.8vh), 84px);
+      letter-spacing: .02em;
+      line-height: 1.18;
+      margin: .18em 0 .16em;
+      font-weight: 900;
+    }
+    :lang(en) h1 {
+      letter-spacing: -.04em;
+      font-size: clamp(34px, min(6.2vw, 9.2vh), 92px);
+    }
+    h1 .title-icon {
+      position: absolute;
+      width: .66em;
+      height: .78em;
+      left: 102%;
+      top: -.04em;
+      transform: rotate(12deg);
+    }
+    [data-page="1"] h1 .title-icon { top: .12em; }
+    h1:after {
+      content: "";
+      position: absolute;
+      left: 38%;
+      right: -2%;
+      bottom: .03em;
+      height: .16em;
+      border-radius: 99px;
+      background: var(--sun);
+      transform: rotate(-1.6deg);
+      z-index: -1;
+      transition: background .35s;
+    }
+    [data-page="1"] h1:after { background: var(--alert); }
+    .story[data-sky="restored"] h1:after { background: var(--mint); }
+
+    .intro p {
+      margin: auto;
+      max-width: 40em;
+      font-size: clamp(16px, 1.38vw, 23px);
+      line-height: 1.5;
+      font-weight: 600;
+      color: #2f546d;
+      text-wrap: balance;
+      transition: color .35s;
+    }
+    .story[data-sky="blackout"] .intro p,
+    .story[data-sky="call"] .intro p,
+    .story[data-sky="dawn0"] .intro p,
+    .story[data-sky="dawn1"] .intro p,
+    .story[data-sky="dawn2"] .intro p {
+      color: #cbe5ef;
+    }
+
+    /* ==================== HARBOR CITY SKYLINE ==================== */
+    .city {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 66%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .windows {
+      fill: #102438;
+      transition: fill .6s ease;
+    }
+    .windows.lit { fill: #ffda66; }
+    [data-page="1"] .windows { transition-duration: .12s; }
+
+    .bay-water { fill: #143652; transition: fill .7s ease; }
+    .story[data-sky="evening"] .bay-water,
+    .story[data-sky="restored"] .bay-water { fill: #25a9c4; }
+    .story[data-sky="dawn1"] .bay-water { fill: #195172; }
+    .story[data-sky="dawn2"] .bay-water { fill: #1d7592; }
+
+    .bay-shimmer { opacity: .22; transition: opacity .6s ease; }
+    .story[data-sky="evening"] .bay-shimmer,
+    .story[data-sky="restored"] .bay-shimmer { opacity: .88; }
+    .story[data-sky="dawn1"] .bay-shimmer { opacity: .45; }
+    .story[data-sky="dawn2"] .bay-shimmer { opacity: .68; }
+
+    .zone-refl { opacity: 0; transition: opacity .6s ease; }
+    .zone-refl.lit { opacity: .85; }
+
+    .lh-beam { opacity: .08; transition: opacity .6s ease; transform-origin: 912px 230px; }
+    .story[data-sky="call"] .lh-beam { opacity: .42; animation: beamPulse 2.8s ease-in-out infinite; }
+    .story[data-sky="dawn1"] .lh-beam { opacity: .36; }
+    .story[data-sky="dawn2"] .lh-beam { opacity: .55; }
+    .story[data-sky="restored"] .lh-beam { opacity: .78; animation: beamPulse 2.4s ease-in-out infinite; }
+    @keyframes beamPulse {
+      0%, 100% { opacity: .38; }
+      50% { opacity: .82; }
+    }
+
+    .cloud-fill { fill: #eef9fc; transition: fill .6s ease, opacity .6s ease; }
+    .story[data-sky="blackout"] .cloud-fill,
+    .story[data-sky="call"] .cloud-fill,
+    .story[data-sky="dawn0"] .cloud-fill { fill: #254b6d; opacity: .75; }
+    .story[data-sky="dawn1"] .cloud-fill { fill: #33658a; opacity: .78; }
+    .story[data-sky="dawn2"] .cloud-fill { fill: #5f9eb5; opacity: .82; }
+
+    .far-sky-0 { fill: #bcdce6; transition: fill .6s ease; }
+    .far-sky-1 { fill: #8fbccf; transition: fill .6s ease; }
+    .story[data-sky="blackout"] .far-sky-0,
+    .story[data-sky="call"] .far-sky-0,
+    .story[data-sky="dawn0"] .far-sky-0 { fill: #1c3c59; }
+    .story[data-sky="blackout"] .far-sky-1,
+    .story[data-sky="call"] .far-sky-1,
+    .story[data-sky="dawn0"] .far-sky-1 { fill: #244a6b; }
+    .story[data-sky="dawn1"] .far-sky-0 { fill: #234e70; }
+    .story[data-sky="dawn1"] .far-sky-1 { fill: #2c6184; }
+    .story[data-sky="dawn2"] .far-sky-0 { fill: #3b7c98; }
+    .story[data-sky="dawn2"] .far-sky-1 { fill: #4f94ad; }
+
+    .moving { animation: traffic 21s linear infinite; }
+    @keyframes traffic {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(1440px); }
+    }
+
+    .sparkle-layer { opacity: 0; transition: opacity .6s ease; }
+    .story[data-sky="restored"] .sparkle-layer { opacity: 1; }
+
+    /* ==================== CHARACTERS & ROLE STAGE ==================== */
+    .actor {
+      position: absolute;
+      bottom: 8.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 36%;
+      aspect-ratio: 10 / 11;
+      z-index: 3;
+      animation: actorPop .32s ease-out;
+    }
+    @keyframes actorPop {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .portrait {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      transition: transform .22s ease;
+    }
+    .speech {
+      position: absolute;
+      left: 90%;
+      top: -8%;
+      width: max-content;
+      white-space: nowrap;
+      background: #fff;
+      color: var(--ink);
+      border: 2.5px solid var(--navy);
+      border-radius: 99px;
+      padding: .55em 1.15em;
+      font-size: clamp(15px, 1.25vw, 22px);
+      font-weight: 850;
+      transform: rotate(3.5deg);
+      box-shadow: 0 4px 0 var(--navy);
+    }
+    .speech:before {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 18%;
+      width: 14px;
+      height: 14px;
+      transform: skew(-25deg) rotate(42deg);
+      border: solid var(--navy);
+      border-width: 0 0 2.5px 2.5px;
+      background: #fff;
+    }
+    [data-page="1"] .speech {
+      transform: rotate(-4.5deg);
+      color: #c93822;
+      background: #fff6f2;
+      border-color: #f55d43;
+      box-shadow: 0 4px 0 #9f2918;
+    }
+    [data-page="1"] .speech:before {
+      background: #fff6f2;
+      border-color: #f55d43;
+    }
+
+    .team {
+      position: absolute;
+      bottom: 3.5%;
+      width: min(78%, 1120px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: space-between;
+      height: 53%;
+      z-index: 3;
+    }
+    .team button {
+      flex-direction: column;
+      width: 31%;
+      height: 100%;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .team button:hover .portrait,
+    .team button:focus-visible .portrait {
+      transform: translateY(-7px) rotate(-2.5deg);
+    }
+    .team button:active .portrait { transform: scale(.96); }
+    .team .portrait { height: calc(100% - 68px); }
+    .connections {
+      position: absolute;
+      top: -6%;
+      left: 0;
+      width: 100%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Tactile Miner Isle Role Tag */
+    .tag {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--role-color, var(--sun));
+      border: 2.5px solid var(--navy);
+      box-shadow: 0 4px 0 var(--navy);
+      gap: 10px;
+      padding: .56em 1.25em;
+      border-radius: 16px;
+      white-space: nowrap;
+      font-size: clamp(16px, 1.32vw, 21px);
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .team button:hover .tag {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--navy);
+    }
+    .team button.is-done .tag {
+      box-shadow: 0 4px 0 var(--navy), 0 0 0 3px rgba(255, 218, 102, .72);
+    }
+    .tag-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--sun-bright);
+      color: var(--navy);
+      border: 1.8px solid var(--navy);
+    }
+
+    /* ==================== FOOTER (MINER ISLE BAR) ==================== */
+    .ll-footer {
+      background: #fcfffe;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 clamp(14px, 3vw, 40px);
+      gap: 16px;
+      font-size: 15px;
+    }
+    .pages, .progress {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .pages span {
+      margin-right: 6px;
+      font: 800 15px var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .pages i {
+      font-style: normal;
+      color: #88a4b4;
+      margin: 0 3px;
+    }
+    .pages b {
+      width: 12px;
+      height: 8px;
+      border-radius: 99px;
+      background: #c5dde4;
+      transition: width .22s ease, background .22s ease;
+    }
+    .pages b.current {
+      width: 34px;
+      background: var(--navy);
+    }
+    .pages button {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.6px solid #9db7c4;
+      background: #fff;
+      font-size: 18px;
+      color: var(--navy);
+    }
+    .pages button:hover { background: var(--fog); border-color: var(--navy); }
+
+    .progress-bars { display: flex; align-items: center; gap: 6px; }
+    .progress i {
+      width: 28px;
+      height: 10px;
+      border-radius: 99px;
+      background: #e2eff3;
+      border: 1.8px solid var(--navy);
+      transition: background .25s ease;
+    }
+    .progress i.on { background: var(--sun); }
+    .progress-num { font: 850 14.5px var(--mono); color: var(--tide); }
+
+    /* Primary Miner Isle Sun Gold CTA */
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 2px solid var(--navy);
+      background: var(--sun);
+      color: var(--ink);
+      min-height: 48px;
+      padding: 9px 24px;
+      border-radius: 14px;
+      font-size: 16.5px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 var(--navy);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .cta:hover:not(:disabled) {
+      background: #ffcd68;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--navy), 0 8px 18px rgba(16, 42, 67, .14);
+    }
+    .cta:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--navy); }
+    .cta:disabled {
+      background: #dbe7ec;
+      opacity: 1;
+      color: #586f7f;
+      box-shadow: 0 3px 0 #95acb9;
+      border-color: #92aab9;
+    }
+    .cta.block { width: 100%; }
+
+    .secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px solid var(--navy);
+      background: #fff;
+      color: var(--ink);
+      min-height: 46px;
+      padding: 8px 16px;
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: 850;
+      box-shadow: 0 3px 0 #bcd5dd;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .secondary:hover:not(:disabled) { background: #f4fbfc; }
+    .secondary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #bcd5dd; }
+
+    .footer-hint {
+      font-size: 16px;
+      font-weight: 850;
+      color: var(--ink);
+      text-align: center;
+    }
+    .direct, .replay {
+      justify-self: end;
+      padding: 8px 13px;
+      border-radius: 10px;
+      color: #176270;
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+    .direct:hover, .replay:hover { background: #dff2f5; color: var(--ink); }
+
+    /* ==================== MODAL DIALOG (MINER ISLE SURFACE) ==================== */
+    dialog {
+      background: transparent;
+      color: var(--ink);
+      border: 0;
+      padding: 8px;
+      width: min(520px, 96vw);
+      max-width: none;
+      max-height: 94vh;
+      max-height: 94dvh;
+    }
+    dialog::backdrop {
+      background: rgba(16, 36, 56, .52);
+    }
+    .modal-card {
+      position: relative;
+      background: #fff;
+      border: 2.5px solid var(--navy);
+      border-radius: 22px;
+      box-shadow: 0 7px 0 var(--navy), 0 18px 42px rgba(13, 35, 56, .34);
+      padding: 20px 24px 18px;
+      line-height: 1.5;
+      overflow-y: auto;
+      max-height: 90dvh;
+    }
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid var(--edge);
+    }
+    .role-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 850;
+      background: var(--role-soft, var(--sun-soft));
+      color: var(--ink);
+      border: 1.6px solid var(--role-border, var(--navy));
+    }
+    .companion-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px 2px 5px;
+      border-radius: 99px;
+      background: var(--fog);
+      border: 1.4px solid #bfd7e2;
+      font-size: 12px;
+      font-weight: 800;
+      color: #2b5069;
+    }
+    .companion-chip img { width: 20px; height: 21px; }
+    .modal-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+
+    .modal-card h2 {
+      font-size: 26px;
+      line-height: 1.24;
+      letter-spacing: -.4px;
+      font-weight: 900;
+      margin: 14px 0 8px;
+      color: var(--ink);
+      outline: none;
+    }
+    .quote {
+      color: #3d5d73;
+      background: #f3fbfc;
+      border-left: 4px solid var(--role-color, var(--sun));
+      border-radius: 0 12px 12px 0;
+      padding: 8px 12px;
+      font-size: 14.5px;
+      margin: 8px 0 14px;
+    }
+    .challenge-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .c-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 9px;
+      background: #ecf6fa;
+      border: 1.4px solid #b5d3de;
+      font: 800 12.5px var(--mono);
+      color: var(--navy);
+    }
+    .c-chip.goal { background: var(--sun-soft); border-color: #e4b74f; color: #7e4804; }
+    .challenge h3 {
+      font-size: 16.5px;
+      font-weight: 850;
+      color: var(--ink);
+      margin: 6px 0 10px;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .opt-btn {
+      position: relative;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 62px;
+      padding: 12px 42px 12px 14px;
+      text-align: left;
+      border-radius: 14px;
+      border: 2px solid #bed5df;
+      background: #fafdfe;
+      width: 100%;
+    }
+    .opt-btn:hover { border-color: #3a7796; background: #fff; }
+    .opt-btn[aria-pressed="true"] {
+      border-color: var(--navy);
+      background: var(--role-soft, #fff5d6);
+      box-shadow: 0 3px 0 var(--navy);
+    }
+    .opt-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 15.5px;
+      font-weight: 850;
+      color: var(--ink);
+    }
+    .opt-mine {
+      font-size: 11.5px;
+      font-weight: 850;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--navy);
+      color: var(--sun-bright);
+    }
+    .opt-sub {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .opt-sub strong { font-weight: 600; }
+    .opt-sub .focus {
+      font-weight: 850;
+      color: var(--ink);
+      background: var(--sun-soft);
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid #e7c266;
+    }
+    .opt-radio {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #8aaab9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+    }
+    .opt-btn[aria-pressed="true"] .opt-radio {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: var(--sun-bright);
+    }
+
+    .notice-box {
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: var(--amber-bg);
+      border: 1.5px solid #e4ba59;
+      color: #7c4706;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+
+    /* Feedback & Bittensor 4-step Flow Rail */
+    .signal {
+      background: var(--role-soft, var(--mint-bg));
+      border: 1.8px solid var(--role-border, var(--navy));
+      padding: 10px 13px;
+      border-radius: 13px;
+      font-weight: 850;
+      font-size: 15px;
+      color: var(--ink);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .signal:after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--role-color, var(--teal));
+      transform-origin: left;
+      animation: send .55s ease-out;
+    }
+    @keyframes send { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    .fb-p { font-size: 14.5px; color: #2b4c63; margin: 7px 0; line-height: 1.58; }
+
+    .network {
+      background: #f3fafb;
+      border: 1.6px solid #c0dce5;
+      border-radius: 15px;
+      padding: 12px 13px;
+      margin: 12px 0;
+    }
+    .network-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--tide);
+      margin-bottom: 9px;
+    }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .flow-step {
+      position: relative;
+      background: #fff;
+      border: 1.5px solid #bfd7e2;
+      border-radius: 11px;
+      padding: 7px 6px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 850;
+      color: var(--ink);
+      animation: appear .35s ease-out backwards;
+    }
+    .flow-step:not(:last-child):after {
+      content: "→";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--teal);
+    }
+    .flow-step:nth-child(2) { animation-delay: .08s; }
+    .flow-step:nth-child(3) { animation-delay: .16s; }
+    .flow-step:nth-child(4) { animation-delay: .24s; }
+    .flow-step em {
+      display: block;
+      margin-top: 2px;
+      font-style: normal;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .flow-step.active {
+      background: var(--role-soft, var(--sun-soft));
+      border: 2px solid var(--navy);
+      box-shadow: 0 2px 0 var(--navy);
+    }
+    .flow-step.active em { color: var(--ink); font-weight: 850; }
+    @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Celebratory Miner Isle Bridge Strip in Ending Modal */
+    .isle-bridge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 15px;
+      background: var(--mint-bg);
+      border: 1.8px solid #8bd4c0;
+      margin: 10px 0 13px;
+    }
+    .isle-avatars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+    }
+    .isle-avatars img {
+      width: 30px;
+      height: 32px;
+      background: #fff;
+      border: 1.5px solid var(--navy);
+      border-radius: 9px;
+      padding: 2px;
+    }
+    .isle-bridge-copy { font-size: 13.5px; color: #164844; line-height: 1.48; }
+    .isle-bridge-copy strong { display: block; font-size: 14.5px; color: var(--ink); margin-bottom: 2px; }
+
+    .ctas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .ctas .cta, .ctas .secondary {
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 14px;
+      width: 100%;
+    }
+    .ctas.single { grid-template-columns: 1fr; }
+
+    .modal-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--edge);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .modal-meta-links { display: flex; align-items: center; gap: 10px; }
+    .modal-meta a {
+      color: var(--tide);
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .modal-meta a:hover { text-decoration: underline; }
+    .modal-meta button {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--ink);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .modal-meta button:hover { background: var(--fog); }
+
+    /* ==================== EMBEDDED IN PITCH MODE ==================== */
+    body.embed-pitch .ll-app {
+      height: 720px;
+      min-height: 720px;
+      grid-template-rows: 58px 1fr 72px;
+    }
+    body.embed-pitch .ll-header { padding: 0 32px; }
+    body.embed-pitch .ll-footer { padding: 0 32px; }
+
+    /* ==================== RESPONSIVE (950 / 700 / 390 / 320px) ==================== */
+    @media (max-width: 960px) {
+      .ll-act-pill { display: none; }
+      .team { width: 92%; }
+      .tag { font-size: 15.5px; padding: .52em .9em; gap: 6px; }
+      .pages b { display: none; }
+      .actor { height: min(35%, 30vw); }
+    }
+    @media (max-width: 700px) {
+      .ll-app {
+        grid-template-rows: 58px 1fr 104px;
+        min-height: 540px;
+      }
+      .ll-header { padding: 0 12px; gap: 6px; }
+      .ll-brand span { display: none; }
+      .ll-brand strong { font-size: 18px; }
+      .ll-mascot { width: 30px; height: 32px; }
+      .ll-sm-btn { height: 32px; padding: 0 8px; font-size: 12.5px; }
+      .ll-square { width: 32px; height: 32px; }
+      .ll-skip-btn { height: 34px; padding: 0 11px; font-size: 12.5px; }
+      .ll-play-link { display: none; }
+
+      .intro { padding-top: clamp(14px, 4.2dvh, 44px); }
+      .kicker { font-size: 11.5px; padding: 4px 11px; }
+      h1 { font-size: clamp(30px, 10vw, 50px); margin: .26em 0 .2em; }
+      :lang(en) h1 { font-size: clamp(28px, 9.6vw, 48px); }
+      [data-page="0"] h1, [data-page="1"] h1 { margin-right: .45em; }
+      .intro p { font-size: 15px; max-width: 24em; }
+
+      .city { height: 58%; width: 152%; left: -26%; }
+      .actor { height: min(32%, 40vw); left: 42%; bottom: 7%; }
+      .speech { left: 68%; top: -22%; font-size: 13.5px; padding: .45em .85em; }
+      :lang(en) .speech { left: 60%; }
+
+      .team { width: 98%; height: 45%; bottom: 4%; }
+      .team button { width: 33.33%; gap: 6px; }
+      .team .portrait { height: auto; max-height: calc(100% - 54px); }
+      .tag {
+        font-size: 14px;
+        padding: .5em .65em;
+        min-width: 88%;
+        max-width: 96%;
+        white-space: normal;
+        line-height: 1.2;
+        border-radius: 13px;
+      }
+      :lang(en) .tag { font-size: 12.5px; padding: .48em .4em; }
+      .tag .tag-arrow { display: none; }
+
+      .ll-footer {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: 52px 1fr;
+        gap: 2px 8px;
+        padding: 6px 14px 8px;
+        font-size: 13.5px;
+      }
+      .ll-footer .cta, .ll-footer .footer-hint {
+        grid-area: 1 / 1 / 2 / 3;
+        justify-self: center;
+      }
+      .ll-footer .cta { min-width: 66vw; min-height: 44px; font-size: 15px; }
+      .pages b { display: block; width: 8px; height: 6px; }
+      .pages b.current { width: 20px; }
+      .progress i { width: 20px; height: 8px; }
+
+      .modal-card { padding: 15px 16px; }
+      .modal-card h2 { font-size: 22px; }
+      .flow-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .flow-step:not(:last-child):after { display: none; }
+      .ctas { grid-template-columns: 1fr; }
+      .isle-bridge { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
+    @media (max-width: 360px) {
+      .ll-brand strong { font-size: 16px; }
+      .ll-skip-btn { padding: 0 8px; font-size: 11.5px; }
+      .speech { font-size: 12px; top: -18%; }
+      .tag { font-size: 13px; }
+    }
+    @media (max-height: 670px) and (min-width: 701px) {
+      .intro { padding-top: 10px; }
+      h1, :lang(en) h1 { font-size: 54px; }
+      .intro p { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="engine.js"></script>
+  <script src="art.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var params = new URLSearchParams(location.search);
+    var EMBED_PITCH = params.get('embed') === 'pitch';
+    if (EMBED_PITCH) document.body.classList.add('embed-pitch');
+
+    // Telemetry compatibility with original the-last-light
+    window.lastLightEvents = [];
+    var bootNow = performance.now();
+    var firstInteractionMs;
+    function track(name, extra) {
+      var elapsedMs = Math.round(performance.now() - bootNow);
+      if (name !== 'landing_view' && firstInteractionMs === undefined) firstInteractionMs = elapsedMs;
+      var detail = Object.assign({ name: name, elapsedMs: elapsedMs, firstInteractionMs: firstInteractionMs }, extra || {});
+      window.lastLightEvents.push(detail);
+      try {
+        window.dispatchEvent(new CustomEvent('last-light', { detail: detail }));
+      } catch (e) {}
+    }
+
+    // Fallback pixel bot SVG data URI if art.js is ever unavailable
+    function fallbackBot(color) {
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 38">' +
+        '<rect x="5" y="9" width="26" height="19" rx="5" fill="#193954"/>' +
+        '<rect x="7" y="11" width="22" height="15" rx="4" fill="' + color + '"/>' +
+        '<rect x="9" y="14" width="18" height="9" rx="3" fill="#193954"/>' +
+        '<rect x="12" y="16" width="4" height="5" fill="#88ffff"/>' +
+        '<rect x="20" y="16" width="4" height="5" fill="#88ffff"/>' +
+        '</svg>';
+      return 'data:image/svg+xml,' + encodeURIComponent(svg);
+    }
+    var BOT_COLORS = ['#ff9237', '#22c6ad', '#aa83f8'];
+    var PORTRAITS = [0, 1, 2].map(function (i) {
+      try {
+        if (typeof Archipelago !== 'undefined' && Archipelago.portrait) return Archipelago.portrait(i);
+      } catch (e) {}
+      return fallbackBot(BOT_COLORS[i]);
+    });
+
+    // Web Audio pleasant chime
+    var audioCtx = null;
+    function chime(idx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        var freqs = [392, 523.25, 659.25, 783.99];
+        osc.type = 'triangle';
+        osc.frequency.value = freqs[idx % freqs.length];
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.36);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+      } catch (e) {}
+    }
+
+    var ROLES = ['creator', 'miner', 'validator'];
+    var ROLE_STYLE = [
+      { color: '#ff9237', soft: '#fff3e2', border: '#e07b28', bot: 0 },
+      { color: '#22c6ad', soft: '#e5f8f2', border: '#149a86', bot: 1 },
+      { color: '#aa83f8', soft: '#f3edff', border: '#7b58c9', bot: 2 }
+    ];
+    var SCORES = [[95, 65], [75, 95]];
+    var PROTOCOL_NAMES = ['Subnet Creator', 'Miner', 'Validator'];
+    var OFFICIAL_DOCS = 'https://www.bittensor.com/docs';
+
+    var COPY = {
+      zh: {
+        brandSub: 'Miner Isle',
+        actPill: '🎬 路演情景导入 · 最后一盏灯',
+        playLabel: '试玩矿工岛',
+        skipPitch: '进入路演正片',
+        skipStandalone: '进入路演演示',
+        kickers: ['20:00 · 城市中心', '20:01 · 紧急警报', '20:05 · 能源控制中心', '公开挑战 · 恢复供电'],
+        title: ['最后一盏灯', '全城停电了！', '向全城发出求助', '你想成为谁？'],
+        line: [
+          '晚上八点，车流穿过海湾街口，办公楼里还亮着灯。',
+          '红绿灯熄灭，办公系统中断。能源控制中心拉响警报。',
+          '工程师试遍了手头的方案，靠一支队伍还不够。',
+          '三个人，三种身份，一个共同的使命。'
+        ],
+        bubble: ['再改最后一版！', '我还没保存！', '谁有好办法？'],
+        next: ['接下来呢？', '查看警报', '选择角色'],
+        skipStory: '直接选角',
+        backAria: '上一页',
+        roles: ['提案者', '贡献者', '验证者'],
+        identity: ['城市创新项目负责人', '独立 AI 工程师', '系统评测专家'],
+        isleMap: ['矿工岛 · 定义子网规则', '矿工岛 · 小橘/薄荷矿工', '矿工岛 · 验证灯塔'],
+        quote: [
+          '我不一定有答案，但我知道怎么把对的人召集起来。',
+          '有意思的难题，还有激励机会。让我试试！',
+          '看着不错？先跑一遍测试再说。'
+        ],
+        challengeTitle: '恢复城市供电',
+        draft: '草稿',
+        defaultGoal: '预设目标',
+        goalPrefix: '目标',
+        question: [
+          '想让哪类方案得高分？',
+          '你要提交哪个方案？',
+          '哪份贡献应该获得更高权重？'
+        ],
+        goals: ['恢复速度', '系统稳定性'],
+        objectives: ['尽快恢复供电', '优先保证供电稳定'],
+        objectiveHint: '得分越高越好',
+        plans: ['速度优化方案', '稳定性优化方案'],
+        mineTag: '我的提交',
+        resetWarn: '更换目标将清除之前的提交和评分。',
+        submit: ['发布挑战', '提交解决方案', '验证贡献'],
+        result: [
+          '挑战已发布，网络正在响应。',
+          '方案已进入竞争，等待网络评价。',
+          '你的评分将参与网络评估。'
+        ],
+        compare: [
+          'A 的速度高出 20 分（95 对 75）。',
+          'B 的稳定性高出 30 分（95 对 65）。'
+        ],
+        explain: [
+          '子网创建者把需求变成可重复评测的任务，设计评价与激励规则。',
+          '矿工用模型、算法或算力等服务参与竞争，有机会按表现获得激励。',
+          '验证者按子网规则评测矿工，多方评分经过汇总，影响激励分配。'
+        ],
+        flowTitle: '共享智能，这就是 Bittensor。',
+        flow: ['定义任务', '贡献智能', '评价质量', '分配激励'],
+        flowRoles: ['创建者', '矿工', '验证者', '网络'],
+        pickPrompt: '点击人物，体验你的角色',
+        tryAnother: '再试一个角色',
+        viewEnding: '查看结局 · 进入矿工岛',
+        replay: '重新体验',
+        iamPrefix: '我是',
+        youArePrefix: '你的身份：',
+        endingTitle: '一个难题，无数智慧。',
+        skipTitle: '下一个挑战，来自你。',
+        endingLead: '下一个值得解决的难题，也许就来自你。',
+        endingSub: '在这个开放网络里，你可以提出想法、贡献技术，也可以评估智能服务的质量。',
+        bridgeTitle: '远方的矿工岛灯塔已点亮！',
+        bridgeDesc: '60 秒体验完开放智能协作——接下来，进入矿工岛路演，看看为什么「十题全对却拿零分」，亲手拨动真实 Bittensor 规则。',
+        ctaPitchEmbed: '进入路演第 1 页：矿工岛',
+        ctaPitchStandalone: '进入矿工岛路演演示',
+        ctaPlay: '亲手试玩矿工岛',
+        metaCompliance: '离线教学模拟 · 点灯仅计进度，无真实资金或代币承诺',
+        officialDocs: '官方文档',
+        goalFirst: '优先。',
+        resetDone: '已重置原来的提交和评分。',
+        submittedPlan: '已提交方案 ',
+        planMatch: '，符合目标。',
+        planMismatch: '，另一项更占优。',
+        judgeCorrect: '判断正确！',
+        judgeMismatch: '另一项更符合目标。',
+        doneSuffix: '，已完成',
+        soundAria: '音效开关',
+        closeAria: '关闭弹窗',
+        langBtn: 'EN',
+        langAria: 'Switch to English'
+      },
+      en: {
+        brandSub: 'Miner Isle',
+        actPill: '🎬 Roadshow Intro · The Last Light',
+        playLabel: 'Play Miner Isle',
+        skipPitch: 'Enter Pitch Deck',
+        skipStandalone: 'Open Pitch Deck',
+        kickers: ['20:00 · Downtown Bay', '20:01 · Emergency Alert', '20:05 · Energy Control', 'Open Challenge · Restore Power'],
+        title: ['The Last Light', 'Lights out!', 'An open call', 'Choose your role'],
+        line: [
+          '8 PM. Traffic fills the bayfront streets. The office lights are still on.',
+          'Traffic lights go dark. Screens go blank. The energy control center sounds the alarm.',
+          'The city is going dark. No single team has the answer.',
+          'Three people. Three roles. One mission.'
+        ],
+        bubble: ['One last edit!', 'I didn’t save!', 'Any ideas?'],
+        next: ['What happens next?', 'Check the alert', 'Meet the team'],
+        skipStory: 'Skip story',
+        backAria: 'Back',
+        roles: ['Visionary', 'Problem Solver', 'Intelligence Judge'],
+        identity: ['City innovation lead', 'Independent AI engineer', 'Systems evaluator'],
+        isleMap: ['Miner Isle · Subnet Rules', 'Miner Isle · Bot Miners', 'Miner Isle · Lighthouse'],
+        quote: [
+          'I don’t have all the answers. But I know how to bring the right minds together.',
+          'An interesting problem. A meaningful reward. I think I can solve this.',
+          'A good-looking solution isn’t necessarily a good solution. Let’s test it.'
+        ],
+        challengeTitle: 'Restore the City',
+        draft: 'Draft',
+        defaultGoal: 'Default',
+        goalPrefix: 'Goal',
+        question: [
+          'Which goal should earn a higher score?',
+          'Which solution will you submit?',
+          'Which solution deserves more weight?'
+        ],
+        goals: ['Speed', 'Stability'],
+        objectives: ['Restore power quickly', 'Keep the system reliable'],
+        objectiveHint: ' · Higher scores win',
+        plans: ['Speed Optimizer', 'Stability Optimizer'],
+        mineTag: 'Mine',
+        resetWarn: 'Changing goals clears old submissions and scores.',
+        submit: ['Publish Challenge', 'Submit Solution', 'Validate Contribution'],
+        result: [
+          'Your challenge is live. The network is listening.',
+          'Your solution is now competing with other contributions.',
+          'You’ve helped the network recognize valuable intelligence.'
+        ],
+        compare: [
+          'A leads on speed by 20 points (95 vs 75).',
+          'B leads on stability by 30 points (95 vs 65).'
+        ],
+        explain: [
+          'Subnet creators define repeatable tasks and design scoring and incentive rules.',
+          'Miners compete with models, algorithms or compute services. Performance can earn incentives.',
+          'Validators assess miners against subnet rules. The network combines their scores to help allocate incentives.'
+        ],
+        flowTitle: 'Shared intelligence. This is Bittensor.',
+        flow: ['Challenge', 'Contribution', 'Evaluation', 'Incentive'],
+        flowRoles: ['Creator', 'Miner', 'Validator', 'Network'],
+        pickPrompt: 'Pick a character to begin',
+        tryAnother: 'Try another role',
+        viewEnding: 'View ending · Enter Miner Isle',
+        replay: 'Replay',
+        iamPrefix: 'The ',
+        youArePrefix: 'You are a ',
+        endingTitle: 'One challenge. Many minds.',
+        skipTitle: 'The next challenge could be yours.',
+        endingLead: 'The next challenge could be yours.',
+        endingSub: 'Bring your ideas, technical skills or judgment to an open network for intelligence.',
+        bridgeTitle: 'The Miner Isle Lighthouse is lit!',
+        bridgeDesc: 'You just felt how open intelligence works — next, enter the Miner Isle pitch to see why 10/10 accuracy can still score 0% and tweak real rules hands-on.',
+        ctaPitchEmbed: 'Enter Slide 01: Miner Isle',
+        ctaPitchStandalone: 'Open Miner Isle Pitch',
+        ctaPlay: 'Play Miner Isle Demo',
+        metaCompliance: 'Offline simulation · Progress lights only, no real funds or payouts',
+        officialDocs: 'Official docs',
+        goalFirst: ' comes first. ',
+        resetDone: 'Previous submissions and scores cleared.',
+        submittedPlan: 'You submitted ',
+        planMatch: ', a match. ',
+        planMismatch: ', but the other plan leads. ',
+        judgeCorrect: 'Correct! ',
+        judgeMismatch: 'The other plan fits better. ',
+        doneSuffix: ', completed',
+        soundAria: 'Sound effects',
+        closeAria: 'Close',
+        langBtn: '中文',
+        langAria: '切换到中文'
+      }
+    };
+
+    var ICON_PATHS = {
+      arrow: 'M5 19 19 5M5 5h14v14',
+      right: 'M4 12h16m-7-7 7 7-7 7',
+      replay: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+      bulb: 'M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9ZM10 22h4M12 18v-7l2-2m-2 2-2-2',
+      check: 'M4 12l5 5L20 6',
+      close: 'M6 6l12 12M18 6 6 18',
+      sound: 'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q8 8 0 16',
+      mute: 'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',
+      play: 'M6 3v18l14-9Z'
+    };
+    function iconSvg(name, size) {
+      var s = size || 18;
+      return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICON_PATHS[name] + '"/></svg>';
+    }
+
+    // Unified Miner Isle character portraits (preserving exact beloved poses & expressions, re-inked in #193954 navy & Miner Isle triad)
+    var NAVY = '#193954';
+    var SKIN = '#fffef7';
+    var GOLD = '#ffba3e';
+
+    function roleArtBody(idx, panic) {
+      if (idx === 0) {
+        // Visionary / 提案者 (小橘暖橙 #ff9237)
+        return '<path stroke-width="7" d="M79 167 68 208l-10 2m48-42 14 42h12"/>' +
+          '<path stroke-width="6" d="M75 125q-23 1-38 20l26 13m54-29q27-6 44-32"/>' +
+          '<path fill="#ff9237" d="M72 112q21-9 40 0l17 60q-31 6-74-2Z"/>' +
+          '<path fill="' + SKIN + '" d="m77 113 17 23 14-25"/>' +
+          '<path d="M96 138v11" stroke-width="3"/>' +
+          '<circle cx="161" cy="97" r="7" fill="' + SKIN + '"/>' +
+          '<g transform="rotate(14 167 64)">' +
+            '<path fill="' + GOLD + '" d="M159 81c-1-9-9-10-9-23a17 17 0 0 1 34 0c0 12-10 16-10 23Z"/>' +
+            '<path d="M167 79V64m-5-4 5 5 5-5M161 86h11" stroke-width="3"/>' +
+            '<path d="m167 29 1-10m18 19 6-7m-45 6-7-8" stroke-width="4" stroke="#ffba3e"/>' +
+          '</g>' +
+          '<g transform="rotate(-9 89 75)">' +
+            '<circle fill="' + NAVY + '" cx="39" cy="33" r="22"/>' +
+            '<path d="M29 30q4-9 13-9" stroke="' + SKIN + '" stroke-width="3"/>' +
+            '<path fill="' + SKIN + '" d="M35 70Q34 23 87 22q51 0 55 45 7 50-49 54-59 4-58-51Z"/>' +
+            '<path fill="' + NAVY + '" d="M42 87C16 51 48 20 84 21q38-1 52 27-16 0-35-15-6 21-53 34Z"/>' +
+            '<path fill="' + SKIN + '" d="M48 83q-18-9-15 5 2 10 16 8"/>' +
+            '<circle cx="43" cy="99" r="5" fill="' + GOLD + '" stroke-width="3"/>' +
+            '<path d="M80 59q4-5 10-5m22-4q6-1 10 3" stroke-width="3.5"/>' +
+            '<g fill="' + NAVY + '" stroke="none">' +
+              '<circle cx="89" cy="71" r="5"/>' +
+              '<circle cx="119" cy="67" r="5"/>' +
+              '<path d="M99 84q11 2 19-5-2 13-10 13-6 0-9-8Z"/>' +
+            '</g>' +
+            '<path stroke="#ff9f79" stroke-width="7" d="M68 87h8m50-6h4"/>' +
+          '</g>';
+      }
+      if (idx === 1) {
+        // Problem Solver / 贡献者 (薄荷青绿 #22c6ad)
+        var face = panic
+          ? '<path d="M76 67l10-5m31 0 11 5"/>' +
+            '<circle cx="88" cy="81" r="10" fill="white"/>' +
+            '<circle cx="122" cy="81" r="10" fill="white"/>' +
+            '<circle cx="89" cy="82" r="1.8" fill="' + NAVY + '"/>' +
+            '<circle cx="122" cy="82" r="1.8" fill="' + NAVY + '"/>' +
+            '<ellipse cx="105" cy="105" rx="7" ry="10" fill="#ff7d5e"/>'
+          : '<path d="m81 71 12 4m25-2 11-5" stroke-width="4"/>' +
+            '<path d="M77 93h6m45-1h5" stroke="#ffad89" stroke-width="6"/>' +
+            '<g fill="' + NAVY + '" stroke="none"><circle cx="91" cy="84" r="4.5"/><circle cx="122" cy="83" r="4.5"/></g>' +
+            '<path d="M103 100q7 2 13-3" stroke-width="4"/>' +
+            '<path fill="#ff8e72" stroke-width="3" d="M108 101q4 13 10 6l-3-9Z"/>';
+        return '<path stroke-width="7" d="m87 164 9 45H85m25-45 22 43 11-1"/>' +
+          '<path fill="#22c6ad" d="M77 112C48 95 36 120 63 130l-7 43q32 6 70-1l-11-59Z"/>' +
+          '<path d="M65 129q-30 25-5 33l17 3" stroke-width="7"/>' +
+          '<g transform="rotate(8 94 72)">' +
+            '<path fill="' + SKIN + '" d="M38 74Q37 25 90 25q60-1 59 50 0 48-55 48-57 0-56-49Z"/>' +
+            '<path fill="' + NAVY + '" d="M43 85 23 61l18-1q-10-4-18-21 16 4 27-5l-7-16 25 5Q80 14 75 7q18 1 25 15l28-10-7 14q26-7 41 12l-14 3q14 6 10 31l-17-19-13 9 2-18q-5 10-33 15l5-15q-10 11-34 13l3-11-19 20Z"/>' +
+            '<path d="M53 83q-18-8-16 4 1 9 15 9" fill="' + SKIN + '"/>' +
+            face +
+          '</g>' +
+          '<path d="M160 92q15-23 16-3 0 7-16 3Z" fill="#70d8ff" stroke-width="3"/>' +
+          '<path d="m76 126 4 15" stroke-width="3"/>' +
+          '<path fill="#a9c8d6" d="M68 163h79l4 11H76Z"/>' +
+          '<path fill="#e3f3f8" d="M93 174l11-47q1-5 6-5h63q5 0 4 5l-12 47Z"/>' +
+          '<path d="m142 134-13 17h8l-3 12 13-18h-8Z" fill="' + GOLD + '" stroke="' + NAVY + '" stroke-width="2"/>' +
+          '<path d="M70 170q-10-3-7-11 2-8 12-6l6 6-8 1Z" fill="' + SKIN + '" stroke-width="4"/>';
+      }
+      // Intelligence Judge / 验证者 (葡萄星紫 #9b74ea)
+      return '<path stroke-width="7" d="m89 164-8 45H70m43-44 2 44h11"/>' +
+        '<path fill="#9b74ea" d="M75 112h49l9 61q-40 4-69-1Z"/>' +
+        '<path fill="' + SKIN + '" d="m81 118 14 17 6-11 8 10 10-17"/>' +
+        '<path d="M101 127v41" stroke-width="3"/>' +
+        '<path d="M77 134q-19 27-37 11" stroke-width="6"/>' +
+        '<g transform="rotate(-7 97 75)">' +
+          '<path fill="' + NAVY + '" d="M44 113q-10-22-6-51Q43 17 95 17q56 0 61 49l5 44q-15 7-41 5l-56 3Z"/>' +
+          '<path fill="' + SKIN + '" d="M54 72q-1-36 42-36 49-1 49 41 0 45-46 44-45-1-45-49Z"/>' +
+          '<path fill="' + NAVY + '" d="M51 66q-3-37 43-38 38-1 50 29l-15-2-10-15 1 15-47 2 2-11-11 14Z"/>' +
+          '<path stroke="' + GOLD + '" stroke-width="4" d="m48 55 12-13m-9 20 11-12"/>' +
+          '<path d="M109 93h6m-56-1h4" stroke="#ffa584" stroke-width="6"/>' +
+          '<path d="M45 75h18m37 1q5-5 13 0" stroke-width="4"/>' +
+          '<circle cx="81" cy="76" r="18" fill="#fffdf6"/>' +
+          '<circle cx="136" cy="74" r="28" fill="#e6f9ff" stroke-width="6"/>' +
+          '<g stroke="none" fill="' + NAVY + '">' +
+            '<circle cx="87" cy="76" r="4.5"/>' +
+            '<circle cx="139" cy="74" r="10"/>' +
+            '<circle cx="143" cy="70" r="3.5" fill="white"/>' +
+          '</g>' +
+          '<path d="m92 102 9 1" stroke-width="4"/>' +
+          '<path d="M151 97l12 29" stroke-width="10"/>' +
+        '</g>' +
+        '<path d="M130 147q25 20 34-24" stroke-width="6"/>' +
+        '<circle cx="164" cy="121" r="7" fill="' + SKIN + '"/>' +
+        '<path d="M26 132q-12-16-5-17 6-1 10 10 7-7 14-4l-2 15q-2 11-14 7-10-3-9-11Z" fill="' + SKIN + '" stroke-width="4"/>';
+    }
+
+    function renderPortrait(idx, active, panic, uid) {
+      var sparkle = active
+        ? '<path d="M171 148q1 14 14 15-13 2-14 16-2-14-14-16 12-1 14-15ZM20 76q2 10 10 11-8 1-10 12-1-11-10-12 9-1 10-11Z" fill="#ffda66" stroke="' + NAVY + '" stroke-width="3"/>'
+        : '';
+      return '<svg class="portrait" viewBox="0 0 200 220" aria-hidden="true">' +
+        '<defs><filter id="' + uid + '" x="-10%" y="-10%" width="120%" height="120%">' +
+          '<feMorphology in="SourceAlpha" operator="dilate" radius="3.6" result="outline"/>' +
+          '<feFlood flood-color="#ffffff"/>' +
+          '<feComposite in2="outline" operator="in"/>' +
+          '<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>' +
+        '</filter></defs>' +
+        '<g filter="url(#' + uid + ')" fill="none" stroke="' + NAVY + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+          roleArtBody(idx, panic) + sparkle +
+        '</g></svg>';
+    }
+
+    // Coastal Harbor City Skyline + Distant Miner Isle Lighthouse (bay opening at x=845..985)
+    var BUILDINGS = [
+      [0, 174, 78], [72, 254, 76], [141, 142, 64], [203, 208, 58], [260, 282, 99],
+      [355, 248, 86], [435, 198, 62], [494, 266, 52], [542, 240, 98],
+      [642, 294, 84], [724, 232, 66], [786, 282, 58],
+      // Open bay harbor vista at x=848..982 lets Miner Isle Lighthouse shine cleanly between Miner & Validator!
+      [988, 258, 76], [1062, 224, 88],
+      [1148, 286, 68], [1214, 194, 58], [1268, 128, 66], [1330, 189, 80], [1402, 158, 56]
+    ];
+
+    function buildSkylineStaticSvg() {
+      var farLayers = '';
+      for (var u = 0; u < 2; u++) {
+        var b = '';
+        for (var x = 0; x < 40; x++) {
+          // Open harbor vista around x=23..27 (px 851..999) so distant Miner Isle Lighthouse stands out cleanly
+          var bayDip = (x >= 23 && x <= 26) ? 95 : 0;
+          var h = Math.max(24, 176 + Math.abs(x - 20) * 4 + ((x * 137 + u * 67) % 98) - u * 58 - bayDip);
+          b += '<g transform="translate(' + (x * 37) + ' ' + (424 - h) + ')">' +
+            '<path d="M0 360V0h11v-9h22v9h12v360Z"/>' +
+            (x % 4 === 1 && !bayDip ? '<path d="M8 0l6-26h7v-38h2v38h7l5 26Z"/>' : '') +
+            '</g>';
+        }
+        farLayers += '<g class="far-sky-' + u + '">' + b + '</g>';
+      }
+
+      var bldgs = '';
+      var tones = ['#2a5275', '#346085', '#214463'];
+      for (var m = 0; m < BUILDINGS.length; m++) {
+        var box = BUILDINGS[m];
+        var bx = box[0], by = box[1], bw = box[2];
+        var zone = Math.min(2, Math.floor((bx + 30) / 480));
+        var cols = Math.floor((bw - 18) / 13);
+        var rows = Math.floor((408 - by) / 18);
+        var wins = '';
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var op = ((r * 3 + c * 7 + m) % 5 === 0) ? ' opacity="0.28"' : '';
+            wins += '<rect x="' + (7 + c * 13) + '" y="' + (10 + r * 18) + '" width="' + (m % 2 ? 6 : 9) + '" height="' + (m % 2 ? 10 : 6) + '"' + op + '/>';
+          }
+        }
+        bldgs += '<g transform="translate(' + bx + ' ' + by + ')">' +
+          (m % 3 !== 1 ? '<path fill="#1b3a56" d="M10 1v-12h24V1M18-10v-26h2v26"/>' : '') +
+          '<rect width="' + bw + '" height="' + (414 - by) + '" fill="' + tones[m % 3] + '"/>' +
+          '<path fill="#17334c" d="M' + (bw - 14) + ' 0h14v' + (414 - by) + 'h-14z"/>' +
+          '<g class="windows" data-zone="' + zone + '">' + wins + '</g>' +
+          '</g>';
+      }
+
+      // Distant Miner Isle Lighthouse across the harbor bay (x=914 — unobstructed on all 4 pages!)
+      var lighthouse =
+        '<g class="bay-lighthouse" transform="translate(914 402)">' +
+          '<g class="lh-beam">' +
+            '<polygon points="0,-148 -155,-190 -155,-106" fill="#ffdf77" opacity="0.34"/>' +
+            '<polygon points="0,-148 155,-190 155,-106" fill="#ffdf77" opacity="0.34"/>' +
+            '<circle cx="0" cy="-148" r="28" fill="#ffdf77" opacity="0.48"/>' +
+          '</g>' +
+          '<path d="M-58 8h116v12h-116z" fill="#17617a"/>' +
+          '<path d="M-52 1h104v9h-104z" fill="#9a644e"/>' +
+          '<path d="M-56 -6h112v9h-112z" fill="#6cc95b"/>' +
+          '<path d="M-50 -10h100v5h-100z" fill="#a8e474"/>' +
+          '<polygon points="-40,-10 -49,-10 -40,-32 -31,-10" fill="#1e8a74"/>' +
+          '<polygon points="-28,-10 -34,-10 -28,-24 -22,-10" fill="#27b28f"/>' +
+          '<polygon points="39,-10 30,-10 39,-32 48,-10" fill="#1e8a74"/>' +
+          '<polygon points="27,-10 21,-10 27,-24 33,-10" fill="#27b28f"/>' +
+          '<rect x="-15" y="-114" width="30" height="108" fill="#fff7d9" stroke="#193954" stroke-width="3"/>' +
+          '<rect x="-14" y="-98" width="28" height="22" fill="#f55d43"/>' +
+          '<rect x="-14" y="-54" width="28" height="22" fill="#f55d43"/>' +
+          '<rect x="-6" y="-24" width="12" height="19" rx="3" fill="#2c5c80" stroke="#193954" stroke-width="2.5"/>' +
+          '<rect x="-21" y="-122" width="42" height="8" rx="2" fill="#466c8c" stroke="#193954" stroke-width="3"/>' +
+          '<rect x="-13" y="-146" width="26" height="24" fill="#ffda66" stroke="#193954" stroke-width="3"/>' +
+          '<rect x="-7" y="-141" width="14" height="14" fill="#fffbe0"/>' +
+          '<polygon points="-19,-146 19,-146 0,-166" fill="#f55d43" stroke="#193954" stroke-width="3" stroke-linejoin="round"/>' +
+          '<rect x="-2" y="-180" width="4" height="14" fill="#193954"/>' +
+          '<polygon points="2,-180 20,-174 2,-168" fill="#ff6743"/>' +
+        '</g>';
+
+      // Coastal Bay water strip + reflections + wave dashes
+      var waves = '';
+      for (var w = 0; w < 38; w++) {
+        var wx = (w * 41 + 12) % 1410;
+        var wy = 413 + ((w * 13) % 28);
+        waves += '<rect x="' + wx + '" y="' + wy + '" width="' + (14 + (w % 4) * 7) + '" height="2.5" rx="1" fill="' + (w % 3 === 0 ? '#cefff4' : '#7aeae4') + '"/>';
+      }
+      var bayStrip =
+        '<rect class="bay-water" x="0" y="408" width="1440" height="40"/>' +
+        '<g class="zone-refl" data-zone="0" fill="#ffda66">' +
+          '<rect x="90" y="415" width="76" height="4" rx="2"/><rect x="190" y="424" width="110" height="4" rx="2"/><rect x="330" y="418" width="84" height="4" rx="2"/>' +
+        '</g>' +
+        '<g class="zone-refl" data-zone="1" fill="#ffda66">' +
+          '<rect x="520" y="416" width="90" height="4" rx="2"/><rect x="676" y="422" width="88" height="5" rx="2"/><rect x="810" y="417" width="76" height="4" rx="2"/>' +
+        '</g>' +
+        '<g class="zone-refl" data-zone="2" fill="#ffda66">' +
+          '<rect x="980" y="416" width="95" height="4" rx="2"/><rect x="1130" y="425" width="110" height="4" rx="2"/><rect x="1290" y="417" width="82" height="4" rx="2"/>' +
+        '</g>' +
+        '<g class="bay-shimmer">' + waves + '</g>';
+
+      // Foreground low silhouettes flanking bay (keep x=840..1010 open for Miner Isle Lighthouse)
+      var fg = '';
+      for (var f = 0; f < 18; f++) {
+        if (f === 10 || f === 11) continue;
+        fg += '<path transform="translate(' + (f * 84 - 12) + ' ' + (322 + ((f * 67) % 72)) + ')" d="M0 92V0H14V-8H45V0H90V92Z"/>';
+      }
+
+      // Traffic lights (3 zones)
+      var tlXs = [148, 590, 1170];
+      var tls = '';
+      for (var ti = 0; ti < tlXs.length; ti++) {
+        tls += '<g transform="translate(' + tlXs[ti] + ' 378)">' +
+          '<rect x="8" width="5" height="68" fill="#132f4b"/>' +
+          '<rect y="-22" width="22" height="48" rx="6" fill="#193954" stroke="#0e2438" stroke-width="2.5"/>' +
+          '<circle cx="11" cy="-11" r="4.8" stroke="none" class="tl-red" data-zone="' + ti + '" fill="#3d5870"/>' +
+          '<circle cx="11" cy="2" r="4.8" stroke="none" fill="#3d5870"/>' +
+          '<circle cx="11" cy="15" r="4.8" stroke="none" class="tl-green" data-zone="' + ti + '" fill="#3d5870"/>' +
+        '</g>';
+      }
+
+      // Cars in Miner Isle palette
+      var carXs = [18, 265, 510, 855, 1050, 1290];
+      var carFills = ['#fff7d9', '#ff9237', '#22c6ad'];
+      var cars = '';
+      for (var ci = 0; ci < carXs.length; ci++) {
+        cars += '<g transform="translate(' + carXs[ci] + ' ' + (ci % 2 ? 458 : 443) + ')">' +
+          '<g class="car">' +
+            '<path fill="' + carFills[ci % 3] + '" d="M0 24V9L12 6L23 -8H56L71 6L88 10L90 24Z"/>' +
+            '<path fill="#274b69" d="M16 6L25-5H53L65 6ZM40-6V6"/>' +
+            '<path stroke="#ffef99" stroke-width="5" d="M81 14H89"/>' +
+            '<circle cx="18" cy="24" r="8" fill="#132f4b"/>' +
+            '<circle cx="69" cy="24" r="8" fill="#132f4b"/>' +
+          '</g></g>';
+      }
+
+      var sparkles = '<g class="sparkle-layer" fill="#fff8b0">' +
+        '<path d="M295 86l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>' +
+        '<path d="M720 120l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/>' +
+        '<path d="M1010 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>' +
+        '</g>';
+
+      return '<svg class="city" aria-hidden="true" viewBox="0 0 1440 515" preserveAspectRatio="none">' +
+        '<defs>' +
+          '<path id="ll-cloud" d="M0 22q4-9 25-8Q35 1 51 7Q86-34 120 8q21-5 31 8l34 6Z"/>' +
+          '<g id="ll-pole" fill="#193954" stroke="#193954">' +
+            '<path d="M-4 0H4L8 430H-9Z M-49 18h98v5h-98z M-38 48h76v5h-76z"/>' +
+            '<path d="M-42 22L0 63L42 22M-30 51L0 83L30 51" fill="none" stroke-width="3"/>' +
+            '<path transform="translate(-42 6)" d="M-2 12V0H2V12M-4 4h8v2h-8Z"/>' +
+            '<path transform="translate(-22 6)" d="M-2 12V0H2V12M-4 4h8v2h-8Z"/>' +
+            '<path transform="translate(22 6)" d="M-2 12V0H2V12M-4 4h8v2h-8Z"/>' +
+            '<path transform="translate(42 6)" d="M-2 12V0H2V12M-4 4h8v2h-8Z"/>' +
+            '<rect x="6" y="65" width="18" height="31" rx="3"/>' +
+          '</g>' +
+        '</defs>' +
+        // Moon & stars
+        '<g stroke="#193954" stroke-width="2.5" stroke-linejoin="round" fill="#ffda66">' +
+          '<path d="M1157 10a32 32 0 1 0 32 37Q1151 47 1157 10Z"/>' +
+          '<path d="M1072 34l3 9 9 3-9 3-3 9-3-9-9-3 9-3ZM1220 52l2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM387 62l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/>' +
+        '</g>' +
+        // Clouds
+        '<g class="cloud-fill">' +
+          '<use href="#ll-cloud" x="175" y="46"/>' +
+          '<use href="#ll-cloud" transform="translate(345 118) scale(.62)"/>' +
+          '<use href="#ll-cloud" x="1038" y="68"/>' +
+          '<use href="#ll-cloud" x="815" y="132"/>' +
+        '</g>' +
+        sparkles +
+        farLayers +
+        lighthouse +
+        bldgs +
+        '<g fill="#193954">' + fg + '<use href="#ll-pole" x="92" y="48"/><use href="#ll-pole" transform="translate(1350 75) scale(.86)"/></g>' +
+        '<use href="#ll-pole" transform="translate(485 152) scale(.56)"/>' +
+        '<use href="#ll-pole" transform="translate(1038 154) scale(.56)"/>' +
+        // Power lines
+        '<g fill="none" stroke="#193954" stroke-width="2.2">' +
+          '<path d="M-10 24L50 56Q286 216 510 156M-10 7L134 56Q293 166 510 156M-10 83L60 98Q285 254 510 176M1450 40L1386 82Q1220 202 1014 158M1450 17L1314 82Q1165 182 1014 158M1450 90L1379 119Q1185 252 1014 182"/>' +
+        '</g>' +
+        bayStrip +
+        // Harbor causeway road, traffic lights & cars
+        '<g stroke="#132f4b" stroke-width="3" stroke-linejoin="round">' +
+          '<path fill="#193954" d="M0 446H1440V515H0Z"/>' +
+          '<path d="M0 446H1440M0 509H1440" stroke="#7fb2c4" stroke-width="4"/>' +
+          '<path d="M0 480H1440" stroke="#fff7d9" stroke-width="3" stroke-dasharray="36 46"/>' +
+          tls +
+          '<g id="ll-traffic">' + cars + '</g>' +
+          '<use href="#ll-traffic" x="-1440"/>' +
+        '</g>' +
+      '</svg>';
+    }
+
+    // ==================== STATE ====================
+    var state = {
+      answers: {},
+      activeRole: null,
+      page: 0,
+      en: params.get('lang') === 'en',
+      selectedChoice: null,
+      showResult: false,
+      didReset: false,
+      soundOn: false
+    };
+
+    var root = document.getElementById('root');
+    var skylineCache = buildSkylineStaticSvg();
+
+    function getCopy() { return state.en ? COPY.en : COPY.zh; }
+    function completedCount() { return Object.keys(state.answers).length; }
+    function lightsArray() {
+      if (state.page === 0) return [true, true, true];
+      return ROLES.map(function (r) { return state.answers[r] !== undefined; });
+    }
+    function skyMode() {
+      if (state.page === 0) return 'evening';
+      if (state.page === 1) return 'blackout';
+      if (state.page === 2) return 'call';
+      var n = completedCount();
+      if (n >= 3) return 'restored';
+      return 'dawn' + n;
+    }
+
+    function enterPitch() {
+      track('mvp_click', { target: 'pitch', embed: EMBED_PITCH, completed: completedCount() });
+      if (EMBED_PITCH && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'last-light-enter-pitch' }, '*');
+      } else {
+        location.href = 'pitch.html?slide=1';
+      }
+    }
+    function openGame() {
+      track('community_click', { target: 'miner-isle', embed: EMBED_PITCH, completed: completedCount() });
+      if (EMBED_PITCH && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'last-light-open-game' }, '*');
+      } else {
+        location.href = 'index.html?demo=1';
+      }
+    }
+
+    function goPage(nextPage) {
+      if (nextPage < 0) nextPage = 0;
+      if (nextPage > 3) {
+        if (EMBED_PITCH) enterPitch();
+        return;
+      }
+      if (state.page === 0 && nextPage > 0) {
+        track('experience_start', { page: nextPage });
+      }
+      state.page = nextPage;
+      if (state.soundOn) chime(nextPage === 1 ? 0 : nextPage);
+      render();
+    }
+
+    function openRole(role) {
+      var goal = state.answers.creator !== undefined ? state.answers.creator : 0;
+      track('role_click', { role: role, goal: goal });
+      state.activeRole = role;
+      state.selectedChoice = state.answers[role] !== undefined ? state.answers[role] : null;
+      state.showResult = false;
+      state.didReset = false;
+      render(true);
+    }
+
+    function submitRoleChoice() {
+      if (!state.activeRole || state.selectedChoice === null) return;
+      var role = state.activeRole;
+      var choice = state.selectedChoice;
+      var prevGoal = state.answers.creator !== undefined ? state.answers.creator : 0;
+      var isGoalChange = role === 'creator' && choice !== prevGoal;
+      var hadDependents = state.answers.miner !== undefined || state.answers.validator !== undefined;
+      var prevCount = completedCount();
+
+      var nextAnswers = isGoalChange
+        ? { creator: choice }
+        : Object.assign({}, state.answers);
+      nextAnswers[role] = choice;
+
+      var nextCount = Object.keys(nextAnswers).length;
+      var payload = {
+        role: role,
+        choice: choice,
+        goal: nextAnswers.creator !== undefined ? nextAnswers.creator : 0,
+        completed: nextCount,
+        reset: isGoalChange
+      };
+      track('task_submit', payload);
+      if (state.answers[role] === undefined || isGoalChange) track('role_complete', payload);
+      if (nextCount === 3 && prevCount !== 3) {
+        track('experience_complete', Object.assign({}, payload, { answers: nextAnswers }));
+      }
+
+      state.answers = nextAnswers;
+      state.didReset = isGoalChange && hadDependents;
+      state.showResult = true;
+      if (state.soundOn) chime(nextCount);
+      render(true);
+    }
+
+    function closeDialog() {
+      var dlg = document.getElementById('ll-dialog');
+      if (dlg && dlg.open) dlg.close();
+      state.activeRole = null;
+      state.showResult = false;
+      state.selectedChoice = null;
+      render();
+    }
+
+    function replayAll() {
+      var dlg = document.getElementById('ll-dialog');
+      if (dlg && dlg.open) dlg.close();
+      state.answers = {};
+      state.activeRole = null;
+      state.showResult = false;
+      state.selectedChoice = null;
+      state.didReset = false;
+      state.page = 0;
+      render();
+    }
+
+    function openEndingDialog() {
+      state.activeRole = null;
+      state.showResult = true;
+      render(true);
+    }
+
+    function handleSkip() {
+      track('experience_skip', { role: state.activeRole, completed: completedCount() });
+      if (EMBED_PITCH) {
+        enterPitch();
+      } else {
+        openEndingDialog();
+      }
+    }
+
+    function buildTitleIcon() {
+      if (state.page === 0) {
+        return '<svg class="title-icon" viewBox="0 0 78 92" aria-hidden="true">' +
+          '<g stroke="#193954" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
+            '<path d="M28 66C28 54 13 50 15 34C18 6 62 8 62 36C62 51 48 55 48 66Z" fill="#ffba3e"/>' +
+            '<path d="M33 73h12m-10 7h8M38 66V45l-8-9m8 9 9-10"/>' +
+            '<path stroke="#ff9237" d="M38 6V1M9 16l-6-5m65 5 6-6M6 39H1m69 0h6"/>' +
+          '</g></svg>';
+      }
+      if (state.page === 1) {
+        return '<svg class="title-icon" viewBox="0 0 80 72" aria-hidden="true">' +
+          '<g stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M8 25h54v31H8zM67 36h4v9h-4" stroke="#ffffff" fill="none"/>' +
+            '<path stroke="#ff684c" fill="#ff684c" d="M16 33h4v15h-4ZM22 15V7M11 17 4 11M34 16l5-7"/>' +
+          '</g></svg>';
+      }
+      return '';
+    }
+
+    function buildDialogInner() {
+      var t = getCopy();
+      var rIdx = state.activeRole ? ROLES.indexOf(state.activeRole) : 0;
+      var style = state.activeRole ? ROLE_STYLE[rIdx] : { color: '#ffba3e', soft: '#fff3cf', border: '#193954', bot: 0 };
+      var count = completedCount();
+      var goal = state.answers.creator !== undefined ? state.answers.creator : 0;
+      var isEnding = count === 3 && state.showResult;
+      var protocolName = state.activeRole ? PROTOCOL_NAMES[rIdx] : 'Bittensor';
+      var planLetter = state.selectedChoice === 0 ? 'A' : 'B';
+
+      var badgeText = state.activeRole ? t.identity[rIdx] : 'Bittensor · Miner Isle';
+      var companionHtml = state.activeRole
+        ? '<span class="companion-chip"><img src="' + PORTRAITS[style.bot] + '" alt="">' + t.isleMap[rIdx] + '</span>'
+        : '';
+
+      var heading = '';
+      if (state.showResult) {
+        if (isEnding) heading = t.endingTitle;
+        else if (state.activeRole) heading = t.youArePrefix + protocolName;
+        else heading = t.skipTitle;
+      } else {
+        heading = t.iamPrefix + t.roles[rIdx];
+      }
+
+      var bodyHtml = '';
+      if (state.activeRole && !state.showResult) {
+        // Interactive Task Form
+        var subBadge = rIdx === 0
+          ? t.draft
+          : (state.answers.creator === undefined ? t.defaultGoal : t.goalPrefix) + ' · ' + t.goals[goal];
+
+        var optsHtml = [0, 1].map(function (idx) {
+          var pressed = state.selectedChoice === idx;
+          var label = (idx ? 'B · ' : 'A · ') + (rIdx ? t.plans[idx] : t.objectives[idx]);
+          var mine = (rIdx === 2 && state.answers.miner === idx)
+            ? '<span class="opt-mine">' + t.mineTag + '</span>'
+            : '';
+          var sub = rIdx
+            ? SCORES[idx].map(function (sc, qi) {
+                return '<strong class="' + (qi === goal ? 'focus' : '') + '">' + t.goals[qi] + ' ' + sc + '</strong>';
+              }).join('')
+            : '<span>' + t.goals[idx] + t.objectiveHint + '</span>';
+          return '<button type="button" class="opt-btn" data-choice="' + idx + '" aria-pressed="' + pressed + '">' +
+            '<span class="opt-title">' + label + mine + '</span>' +
+            '<span class="opt-sub">' + sub + '</span>' +
+            '<span class="opt-radio">' + (pressed ? iconSvg('check', 13) : '') + '</span>' +
+          '</button>';
+        }).join('');
+
+        var warnHtml = (rIdx === 0 && (state.answers.miner !== undefined || state.answers.validator !== undefined))
+          ? '<p class="notice-box">⚠️ ' + t.resetWarn + '</p>'
+          : '';
+
+        bodyHtml =
+          '<p class="quote">“' + t.quote[rIdx] + '”</p>' +
+          '<div class="challenge">' +
+            '<div class="challenge-head">' +
+              '<span class="c-chip">⚡ ' + t.challengeTitle + '</span>' +
+              '<span class="c-chip goal">' + subBadge + '</span>' +
+            '</div>' +
+            '<h3>' + t.question[rIdx] + '</h3>' +
+            '<div class="options">' + optsHtml + '</div>' +
+            warnHtml +
+          '</div>' +
+          '<button type="button" class="cta block" data-submit="1"' + (state.selectedChoice === null ? ' disabled' : '') + '>' +
+            t.submit[rIdx] + ' ' + iconSvg('right', 18) +
+          '</button>';
+      } else {
+        // Result Feedback OR Completion Ending OR Skip Bridge
+        var fbHtml = '';
+        if (state.activeRole) {
+          var detail = '';
+          if (rIdx === 0) {
+            detail = t.goals[goal] + t.goalFirst + (state.didReset ? t.resetDone : '');
+          } else if (rIdx === 1) {
+            detail = t.submittedPlan + planLetter + (state.selectedChoice === goal ? t.planMatch : t.planMismatch) + t.compare[goal];
+          } else {
+            detail = (state.selectedChoice === goal ? t.judgeCorrect : t.judgeMismatch) + t.compare[goal];
+          }
+          fbHtml =
+            '<div data-feedback="1" role="status">' +
+              '<div class="signal">' + t.result[rIdx] + '</div>' +
+              '<p class="fb-p">' + detail + '</p>' +
+              '<p class="fb-p">' + (isEnding ? '<strong>' + protocolName + ' · </strong>' : '') + t.explain[rIdx] + '</p>' +
+            '</div>';
+        }
+
+        var flowHtml = '';
+        if (state.activeRole || isEnding) {
+          flowHtml =
+            '<div class="network">' +
+              (isEnding ? '<strong class="network-title">' + t.flowTitle + '</strong>' : '') +
+              '<div class="flow-grid">' +
+                t.flow.map(function (step, di) {
+                  var isCur = state.activeRole && di === rIdx;
+                  return '<div class="flow-step' + (isCur ? ' active' : '') + '">' +
+                    step + '<em>' + t.flowRoles[di] + '</em></div>';
+                }).join('') +
+              '</div>' +
+            '</div>';
+        }
+
+        var bridgeHtml = '';
+        if (!state.activeRole || isEnding) {
+          bridgeHtml =
+            '<div class="isle-bridge">' +
+              '<div class="isle-avatars">' +
+                '<img src="' + PORTRAITS[0] + '" alt="">' +
+                '<img src="' + PORTRAITS[1] + '" alt="">' +
+                '<img src="' + PORTRAITS[2] + '" alt="">' +
+              '</div>' +
+              '<div class="isle-bridge-copy">' +
+                '<strong>' + t.bridgeTitle + '</strong>' +
+                t.bridgeDesc +
+              '</div>' +
+            '</div>';
+        }
+
+        var hasContinue = state.activeRole && !isEnding;
+        var continueBtn = hasContinue
+          ? '<button type="button" class="cta block" data-close-dialog="1">' + t.tryAnother + ' ' + iconSvg('right', 18) + '</button>'
+          : '';
+
+        var pitchBtnClass = hasContinue ? 'secondary' : 'cta';
+        var ctaGrid =
+          '<div class="ctas">' +
+            '<button type="button" class="' + pitchBtnClass + '" data-enter-pitch="1">' +
+              (EMBED_PITCH ? t.ctaPitchEmbed : t.ctaPitchStandalone) + ' ' + iconSvg('right', 17) +
+            '</button>' +
+            '<button type="button" class="secondary" data-open-game="1">' +
+              t.ctaPlay + ' ' + iconSvg('arrow', 16) +
+            '</button>' +
+          '</div>';
+
+        bodyHtml = fbHtml + flowHtml + bridgeHtml + continueBtn + ctaGrid;
+      }
+
+      var cardStyle = '--role-color:' + style.color + ';--role-soft:' + style.soft + ';--role-border:' + style.border;
+      return '<article class="modal-card" style="' + cardStyle + '">' +
+        '<div class="modal-top">' +
+          '<div class="role-badge-row">' +
+            '<span class="role-pill">' + badgeText + '</span>' +
+            companionHtml +
+          '</div>' +
+          '<div class="modal-tools">' +
+            '<button type="button" class="ll-sm-btn" data-lang="1" aria-label="' + t.langAria + '">' + t.langBtn + '</button>' +
+            '<button type="button" class="ll-square" data-close-dialog="1" aria-label="' + t.closeAria + '">' + iconSvg('close', 17) + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<h2 id="ll-dialog-heading" tabindex="-1">' + heading + '</h2>' +
+        bodyHtml +
+        '<div class="modal-meta">' +
+          '<span>' + t.metaCompliance + '</span>' +
+          '<div class="modal-meta-links">' +
+            '<a href="' + OFFICIAL_DOCS + '" target="_blank" rel="noopener noreferrer">' + t.officialDocs + ' ↗</a>' +
+            (state.showResult
+              ? '<button type="button" data-replay="1">' + iconSvg('replay', 14) + ' ' + t.replay + '</button>'
+              : '<button type="button" data-skip="1">' + (EMBED_PITCH ? t.skipPitch : t.skipStandalone) + ' ↗</button>') +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function syncCityVisuals() {
+      var lights = lightsArray();
+      var allLit = lights[0] && lights[1] && lights[2];
+      var isBlackout = state.page === 1;
+
+      var wins = root.querySelectorAll('.windows[data-zone]');
+      for (var i = 0; i < wins.length; i++) {
+        var z = Number(wins[i].getAttribute('data-zone'));
+        wins[i].classList.toggle('lit', !!lights[z]);
+      }
+      var refls = root.querySelectorAll('.zone-refl[data-zone]');
+      for (var j = 0; j < refls.length; j++) {
+        var rz = Number(refls[j].getAttribute('data-zone'));
+        refls[j].classList.toggle('lit', !!lights[rz]);
+      }
+      var greens = root.querySelectorAll('.tl-green[data-zone]');
+      for (var k = 0; k < greens.length; k++) {
+        var gz = Number(greens[k].getAttribute('data-zone'));
+        greens[k].setAttribute('fill', lights[gz] ? '#22c6ad' : '#3d5870');
+      }
+      var reds = root.querySelectorAll('.tl-red[data-zone]');
+      for (var r = 0; r < reds.length; r++) {
+        reds[r].setAttribute('fill', isBlackout ? '#ff5c45' : '#3d5870');
+      }
+      var cars = root.querySelectorAll('.car');
+      for (var c = 0; c < cars.length; c++) {
+        cars[c].classList.toggle('moving', allLit);
+      }
+    }
+
+    function render(shouldShowDialog) {
+      var t = getCopy();
+      var isTeam = state.page === 3;
+      var lights = lightsArray();
+      var count = completedCount();
+      var sky = skyMode();
+
+      document.documentElement.lang = state.en ? 'en' : 'zh-CN';
+      document.title = t.title[0] + ' · 矿工岛 Miner Isle';
+
+      var stageActorHtml = '';
+      if (isTeam) {
+        var arcs = count === 3
+          ? '<svg class="connections" viewBox="0 0 100 20" aria-hidden="true">' +
+              '<path d="M18 16Q34 -1 50 16Q66 -1 82 16" stroke="#ffba3e" stroke-width="0.65" stroke-linecap="round" fill="none" stroke-dasharray="1.8 1.2"/>' +
+              '<circle cx="34" cy="7.5" r="0.95" fill="#ffda66" stroke="#193954" stroke-width="0.3"/>' +
+              '<circle cx="66" cy="7.5" r="0.95" fill="#ffda66" stroke="#193954" stroke-width="0.3"/>' +
+            '</svg>'
+          : '';
+        stageActorHtml = '<div class="team">' + arcs +
+          ROLES.map(function (role, idx) {
+            var done = !!lights[idx];
+            var st = ROLE_STYLE[idx];
+            return '<button type="button" data-role="' + role + '" class="' + (done ? 'is-done' : '') + '" style="--role-color:' + st.color + '" aria-label="' + t.roles[idx] + (done ? t.doneSuffix : '') + '">' +
+              renderPortrait(idx, done, false, 'halo-team-' + idx) +
+              '<span class="tag">' +
+                t.roles[idx] +
+                (done
+                  ? '<span class="tag-check">' + iconSvg('check', 13) + '</span>'
+                  : '<span class="tag-arrow">' + iconSvg('arrow', 16) + '</span>') +
+              '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>';
+      } else {
+        var actorIdx = state.page === 2 ? 0 : 1;
+        stageActorHtml = '<div class="actor">' +
+          '<span class="speech">' + t.bubble[state.page] + '</span>' +
+          renderPortrait(actorIdx, false, state.page === 1, 'halo-actor-' + state.page) +
+        '</div>';
+      }
+
+      var footerHtml = '';
+      if (isTeam) {
+        var centerHtml = count === 3
+          ? '<button type="button" class="cta" data-open-ending="1">' + t.viewEnding + ' ' + iconSvg('right', 18) + '</button>'
+          : '<strong class="footer-hint">' + (count ? t.tryAnother : t.pickPrompt) + '</strong>';
+        footerHtml =
+          '<div class="progress">' +
+            iconSvg('bulb', 20) +
+            '<div class="progress-bars">' +
+              lights.map(function (on) { return '<i class="' + (on ? 'on' : '') + '"></i>'; }).join('') +
+            '</div>' +
+            '<span class="progress-num">' + count + '/3</span>' +
+          '</div>' +
+          centerHtml +
+          '<button type="button" class="replay" data-replay="1">' + iconSvg('replay', 16) + ' ' + t.replay + '</button>';
+      } else {
+        footerHtml =
+          '<div class="pages">' +
+            (state.page > 0 ? '<button type="button" data-back="1" aria-label="' + t.backAria + '">←</button>' : '') +
+            '<span>0' + (state.page + 1) + '<i>/</i>03</span>' +
+            [0, 1, 2].map(function (idx) { return '<b class="' + (idx === state.page ? 'current' : '') + '"></b>'; }).join('') +
+          '</div>' +
+          '<button type="button" class="cta" data-next="1">' + t.next[state.page] + ' ' + iconSvg('right', 18) + '</button>' +
+          '<button type="button" class="direct" data-skip-story="1">' + t.skipStory + ' »</button>';
+      }
+
+      var playLinkHtml = EMBED_PITCH
+        ? ''
+        : '<a class="ll-sm-btn ll-play-link" href="index.html?demo=1">' + iconSvg('play', 14) + ' ' + t.playLabel + '</a>';
+
+      root.innerHTML =
+        '<main class="ll-app" data-progress="' + count + '" data-page="' + state.page + '">' +
+          '<header class="ll-header">' +
+            '<div class="ll-brand-wrap">' +
+              '<a class="ll-brand" href="index.html?demo=1" data-open-game="1">' +
+                '<img class="ll-mascot" src="' + PORTRAITS[0] + '" alt="">' +
+                '<strong>矿工岛</strong><span>' + t.brandSub + '</span>' +
+              '</a>' +
+              '<span class="ll-act-pill">' + t.actPill + '</span>' +
+            '</div>' +
+            '<div class="ll-header-tools">' +
+              '<button type="button" class="ll-sm-btn" data-lang="1" aria-label="' + t.langAria + '">' + t.langBtn + '</button>' +
+              '<button type="button" class="ll-square" data-sound="1" aria-label="' + t.soundAria + '" aria-pressed="' + state.soundOn + '">' +
+                iconSvg(state.soundOn ? 'sound' : 'mute', 17) +
+              '</button>' +
+              playLinkHtml +
+              '<button type="button" class="ll-skip-btn" data-skip="1">' +
+                (EMBED_PITCH ? t.skipPitch + ' ' + iconSvg('right', 15) : t.skipStandalone + ' ' + iconSvg('arrow', 15)) +
+              '</button>' +
+            '</div>' +
+          '</header>' +
+          '<section class="story" data-sky="' + sky + '">' +
+            '<div class="intro" aria-live="polite">' +
+              '<div class="kicker"><span class="kicker-dot"></span>' + t.kickers[state.page] + '</div>' +
+              '<div><h1>' + t.title[state.page] + buildTitleIcon() + '</h1></div>' +
+              '<p>' + t.line[state.page] + '</p>' +
+            '</div>' +
+            skylineCache +
+            stageActorHtml +
+          '</section>' +
+          '<footer class="ll-footer">' + footerHtml + '</footer>' +
+          '<dialog id="ll-dialog" aria-labelledby="ll-dialog-heading">' + buildDialogInner() + '</dialog>' +
+        '</main>';
+
+      syncCityVisuals();
+
+      var dlg = document.getElementById('ll-dialog');
+      if (dlg) {
+        dlg.addEventListener('cancel', function (ev) {
+          ev.preventDefault();
+          closeDialog();
+        });
+        dlg.addEventListener('click', function (ev) {
+          if (ev.target === dlg) closeDialog();
+        });
+        if (shouldShowDialog || state.activeRole || state.showResult) {
+          if (!dlg.open) dlg.showModal();
+          var h2 = dlg.querySelector('h2');
+          if (h2 && shouldShowDialog) h2.focus();
+        }
+      }
+    }
+
+    // Delegated click handler
+    root.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button, a');
+      if (!btn) return;
+
+      if (btn.hasAttribute('data-lang')) {
+        state.en = !state.en;
+        render(false);
+        return;
+      }
+      if (btn.hasAttribute('data-sound')) {
+        if (!state.soundOn) chime(0);
+        state.soundOn = !state.soundOn;
+        render(false);
+        return;
+      }
+      if (btn.hasAttribute('data-next')) {
+        goPage(state.page + 1);
+        return;
+      }
+      if (btn.hasAttribute('data-back')) {
+        goPage(state.page - 1);
+        return;
+      }
+      if (btn.hasAttribute('data-skip-story')) {
+        goPage(3);
+        return;
+      }
+      if (btn.hasAttribute('data-role')) {
+        openRole(btn.getAttribute('data-role'));
+        return;
+      }
+      if (btn.hasAttribute('data-choice')) {
+        state.selectedChoice = Number(btn.getAttribute('data-choice'));
+        render(false);
+        return;
+      }
+      if (btn.hasAttribute('data-submit')) {
+        submitRoleChoice();
+        return;
+      }
+      if (btn.hasAttribute('data-close-dialog')) {
+        closeDialog();
+        return;
+      }
+      if (btn.hasAttribute('data-replay')) {
+        replayAll();
+        return;
+      }
+      if (btn.hasAttribute('data-open-ending')) {
+        openEndingDialog();
+        return;
+      }
+      if (btn.hasAttribute('data-skip')) {
+        handleSkip();
+        return;
+      }
+      if (btn.hasAttribute('data-enter-pitch')) {
+        enterPitch();
+        return;
+      }
+      if (btn.hasAttribute('data-open-game')) {
+        ev.preventDefault();
+        openGame();
+        return;
+      }
+    });
+
+    // Keyboard navigation for seamless stage presentation
+    document.addEventListener('keydown', function (ev) {
+      var dlg = document.getElementById('ll-dialog');
+      var dialogOpen = !!(dlg && dlg.open);
+
+      if (ev.key === 'PageDown' && EMBED_PITCH) {
+        ev.preventDefault();
+        enterPitch();
+        return;
+      }
+      if (dialogOpen) return;
+
+      if (ev.key === 'ArrowRight' || ev.key === ' ') {
+        ev.preventDefault();
+        if (state.page < 3) {
+          goPage(state.page + 1);
+        } else if (completedCount() === 3) {
+          openEndingDialog();
+        } else if (EMBED_PITCH && ev.shiftKey) {
+          enterPitch();
+        }
+      } else if (ev.key === 'ArrowLeft') {
+        if (state.page > 0) {
+          ev.preventDefault();
+          goPage(state.page - 1);
+        }
+      } else if (state.page === 3 && (ev.key === '1' || ev.key === '2' || ev.key === '3')) {
+        openRole(ROLES[Number(ev.key) - 1]);
+      }
+    });
+
+    track('landing_view');
+    render(false);
+  })();
+  </script>
+</body>
+</html>

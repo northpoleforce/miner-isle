@@ -34,14 +34,34 @@ def run(browser, width, height, target, dest):
         content = page.locator(query).inner_text()
         assert text in content, (width, text, content[:400])
 
-    # 0. Less-is-More Minimalist Home — NO quiz on landing, concise copy, plain-first + official ref button
+    # 0. First-visit auto-open 2-step Concept-First Onboarding with prominent Skip button!
+    assert page.locator("#onboarding-shell").is_visible()
+    assert page.locator("#pc-fab").is_hidden()
+    has("第 1 / 2 步", "#onboarding-shell")
+    has("认识岛上 3 位核心主角", "#onboarding-shell")
+    assert page.locator("#onboarding-shell .starter-card").count() == 3
+    has("专攻一类 AI 的工作岛", "#onboarding-shell")
+    has("按规范交作业的干活方", "#onboarding-shell")
+    has("抽查结果打分的质检员", "#onboarding-shell")
+    # Click starter card 2 & 3 -> live caption AND active pill sync cleanly!
+    act("ob-starter", 1, "#onboarding-shell")
+    has("2 / 3", "#ob-live-caption")
+    has("按时沿光缆把 AI 结果送到灯塔", "#ob-live-caption")
+    act("ob-starter", 2, "#onboarding-shell")
+    has("3 / 3", "#ob-live-caption")
+    assert page.locator("#onboarding-shell .starter-card").nth(0).locator(".starter-step-pill").inner_text().strip() == "点看演示"
+    assert page.locator("#onboarding-shell .starter-card").nth(2).locator(".starter-step-pill").inner_text().strip() == "● 演示中"
+    capture("onboarding_step1")
+
+    # Test Skip button closes onboarding and persists onboarded=true across reload!
+    act("ob-skip", scope="#onboarding-shell")
+    assert page.locator("#onboarding-shell").is_hidden()
     has("用一座像素岛", "#view-home")
-    has("30 秒认识概念并出发", "#view-home")
     has("官方原典", "#view-home")
     assert page.locator("#view-stage").is_hidden()
     capture("home")
 
-    # Click lighthouse hotspot -> plain-first title + professional term + official ref popover on hover
+    # Click lighthouse hotspot -> partial update (plain-first title + professional term + official ref popover on hover)
     act("hero-spot", "lighthouse", "#view-home")
     has("抽查结果打分的质检员", ".hero-bubble")
     has("Validator 验证者", ".hero-bubble")
@@ -58,17 +78,9 @@ def run(browser, width, height, target, dest):
     page.keyboard.press("Escape")
     assert page.locator("#ref-popover").is_hidden()
 
-    # 0.5 Two-step Concept-First Onboarding with STRICT <= 3 scenarios per level (L1 has 阅卷考试)
+    # Re-open 2-step onboarding via header compass / subline button & verify Step 2 <= 3 scenarios per level
     act("open-onboarding")
     has("第 1 / 2 步", "#onboarding-shell")
-    has("先花 15 秒，认识岛上 3 位核心主角", "#onboarding-shell")
-    assert page.locator("#onboarding-shell .starter-card").count() == 3
-    has("专攻一类 AI 的工作岛", "#onboarding-shell")
-    has("按规范交作业的干活方", "#onboarding-shell")
-    has("抽查结果打分的质检员", "#onboarding-shell")
-    capture("onboarding_step1")
-
-    # Step 2: check strict <= 3 scenarios across all 3 levels (L1 / L2 / L3)
     act("ob-next", scope="#onboarding-shell")
     has("第 2 / 2 步", "#onboarding-shell")
     assert page.locator("#onboarding-shell .level-tab").count() == 3
@@ -78,12 +90,14 @@ def run(browser, width, height, target, dest):
     has("游戏排位", "#onboarding-shell")
     capture("onboarding_step2")
 
-    # Switch to L2 -> strictly 3 engineering scenarios
+    # Switch to L2 -> strictly 3 engineering scenarios & smart scenario-based starting island
     act("ob-level", "L2", "#onboarding-shell")
     assert page.locator("#onboarding-shell .quick-card").count() == 3
     has("API / SLA 拨测", "#onboarding-shell")
     has("留出验证评测", "#onboarding-shell")
     has("分布式运维排障", "#onboarding-shell")
+    act("iv-analogy", "eval", "#onboarding-shell")
+    has("02 验算湾", "#onboarding-shell")
 
     # Switch to L3 -> strictly 3 Web3/econ scenarios
     act("ob-level", "L3", "#onboarding-shell")
@@ -91,10 +105,12 @@ def run(browser, width, height, target, dest):
     has("加权投票统分", "#onboarding-shell")
     has("双账本商业核算", "#onboarding-shell")
     has("开放规则防套利", "#onboarding-shell")
+    has("03 共识海峡", "#onboarding-shell")
 
     # Back to L1 -> pick 阅卷考试 (exam) -> launch directly to Island 01
     act("ob-level", "L1", "#onboarding-shell")
     act("iv-analogy", "exam", "#onboarding-shell")
+    has("01 新手港", "#onboarding-shell")
     act("ob-finish", "start", "#onboarding-shell")
 
     # 1. Island 01: Deadline Reversal (500ms -> 800ms) + <=3 scenario dropdown + Plain-first Term Modal w/ Official Ref
@@ -125,6 +141,12 @@ def run(browser, width, height, target, dest):
     has("40%", "#meters")
     has("1/6", "#earned")
 
+    act("tighten", scope="#view-stage")
+    act("pick", 0, "#view-stage")
+    act("run", scope="#view-stage")
+    has("53.8% 夺冠", "#mission")
+    assert page.locator(".stage-dot.current.done").count() == 1
+
     # World Map Hub shows 1 lit souvenir and allows smooth navigation
     act("nav", "map")
     has("智能群岛 · 6 座互动岛", "#view-map")
@@ -143,8 +165,12 @@ def run(browser, width, height, target, dest):
     act("run", scope="#view-stage")
     act("next", scope="#view-stage")
 
-    # 3. Island 03: Yuma Consensus Clipping & Majority Boundary
+    # 3. Island 03: Yuma Consensus Clipping & Majority Boundary (also test wrong-guess post-reveal state!)
     has("44.5%", "#view-stage")
+    act("pick", 1, "#view-stage")
+    act("run", scope="#view-stage")
+    has("裁剪已完成", "#view-stage")
+    has("确认裁剪结论", "#view-stage")
     act("pick", 0, "#view-stage")
     act("run", scope="#view-stage")
     has("24.1%", "#view-stage")
@@ -163,6 +189,10 @@ def run(browser, width, height, target, dest):
     has("31%", "#meters")
     act("ledger-rework", scope="#view-stage")
     has("-30", "#evidence")
+    has("127.24 α", "#mission")
+    act("ledger-bucket", scope="#view-stage")
+    has("108.62 α", "#mission")
+    has("108.62 α", "#meters")
     act("next", scope="#view-stage")
 
     # 5. Island 05: SN21 Immunity Boundary + Snapshot Diagnosis
@@ -171,16 +201,23 @@ def run(browser, width, height, target, dest):
     has("1,200 块", "#view-stage")
     act("pick", 1, "#view-stage")
     act("run", scope="#view-stage")
+    has("4/6", "#earned")
+    assert not page.locator('#mission [data-act="next"]').count()
     act("ops-mode", 1, "#view-stage")
     has("NetUID 88", "#meter-title")
     act("pick", 2, "#view-stage")
     act("run", scope="#view-stage")
     has("运维诊断精准", "#view-stage")
+    has("5/6", "#earned")
     act("next", scope="#view-stage")
 
-    # 6. Island 06: Procedural Transfer Contract (higher or lower)
+    # 6. Island 06: Procedural Transfer Contract (verify picking right miner + wrong rule preserves miner pick!)
     winner = page.evaluate("() => Isle.contract(profile.seed).winner")
     act("pick", winner, "#view-stage")
+    act("reason", 0, "#view-stage")
+    act("run", scope="#view-stage")
+    has("矿机选得很准", "#view-stage")
+    # Miner stays selected — only pick the right general rule now!
     act("reason", 1, "#view-stage")
     act("run", scope="#view-stage")
     has("6/6", "#earned")
@@ -195,16 +232,22 @@ def run(browser, width, height, target, dest):
     has("经红队攻击", "#view-profile")
     capture("profile")
 
-    # Full-page Concept Hub Check (plain-first, Tier A = 6 cards, <=3 scenarios dropdown, hover official ref)
+    # Full-page Concept Hub Check (reordered: theater first -> Tier A 6 cards -> 4 lines; partial update preserves details!)
     act("nav", "concepts")
     has("概念启蒙", "#view-concepts")
+    has("① 30 秒互动图解", "#view-concepts")
+    has("② 核心概念卡", "#view-concepts")
     assert page.locator("#concept-analogy option").count() == 3
     assert page.locator("#view-concepts .concept-card").count() == 6
+    page.locator("#view-concepts details.ob-details summary").click()
+    assert page.locator("#view-concepts details.ob-details").get_attribute("open") is not None
+    act("sys-line", "econ", "#view-concepts")
+    has("协议发行", "#view-concepts")
+    # Partial update MUST preserve open <details>!
+    assert page.locator("#view-concepts details.ob-details").get_attribute("open") is not None
     page.locator("#view-concepts a.ref-btn").first.hover()
     page.locator("#ref-popover").wait_for(state="visible", timeout=3000)
     page.keyboard.press("Escape")
-    act("sys-line", "econ", "#view-concepts")
-    has("协议发行", "#view-concepts")
     act("concept-tier", "ALL", "#view-concepts")
     assert page.locator("#view-concepts .concept-card").count() == 24
     capture("concepts")
@@ -229,24 +272,51 @@ def run(browser, width, height, target, dest):
     act("load-route", scope="#bench")
     has("2 / 5", "#bench")
 
-    # Co-op 《失约的字幕》
+    # Co-op 《失约的字幕》 (verify dynamic Round 3 percentage when switching 35% <-> 55%!)
     act("ws-tab", "coop", "#view-workshop")
     act("coop-r1-pick", 1, "#bench")
     act("coop-r1-check", scope="#bench")
     has("灯塔", "#bench")
     act("coop-round", 3, "#bench")
+    act("coop-r3-stake", 55, "#bench")
+    has("61.6%", "#bench")
     act("coop-r3-pick", 1, "#bench")
     act("coop-r3-check", scope="#bench")
     has("分母", "#bench")
 
-    # UGC Challenge Create & Play
+    act("coop-round", 4, "#bench")
+    act("coop-r4-pay", 1, "#bench")
+    act("coop-r4-jit", 1, "#bench")
+    act("coop-r4-check", scope="#bench")
+    has("补完第 2 轮", "#bench")
+    assert not page.evaluate("profile.coopBadges.includes('subtitle_coop_v1')")
+    act("coop-round", 2, "#bench")
+    act("coop-r2-probe", 1, "#bench")
+    act("coop-r2-probe", 2, "#bench")
+    act("coop-r2-check", scope="#bench")
+    assert page.evaluate("profile.coopBadges.includes('subtitle_coop_v1')")
+
+    # UGC Challenge Create & Play (verify draft persists across validation failure!)
     act("ws-tab", "ugc", "#view-workshop")
+    page.locator("#u-title").fill("自定义防丢失标题")
+    page.locator("#u-c0").fill("4")
+    act("ugc-create", scope="#bench")
+    has("超限陷阱", "#bench")
+    assert page.locator("#u-title").input_value() == "自定义防丢失标题"
+    page.locator("#u-c0").fill("6")
     act("ugc-preset", 0, "#bench")
+    assert page.locator("#u-title").input_value() == "自定义防丢失标题"
     act("ugc-pick", 1, "#bench")
     act("ugc-solve", scope="#bench")
     has("同伴复核通过", "#bench")
     act("ugc-create", scope="#bench")
     has("MI1-", "#bench")
+
+    page.locator("#u-m0").fill("")
+    assert page.locator('[data-act="ugc-copy"]').is_hidden()
+    act("ugc-create", scope="#bench")
+    has("请填完", "#bench")
+    assert not page.locator('[data-act="ugc-copy"]').count()
 
     # Code Workshop + Python Download & Execution
     act("ws-tab", "lab", "#view-workshop")
@@ -343,6 +413,70 @@ def run(browser, width, height, target, dest):
     print("OK", width, target.name, flush=True)
 
 
+def test_navigation_and_touch(browser, target):
+    """Use a real touch context: focus can precede the synthetic click on a link."""
+    page = browser.new_page(viewport={"width": 320, "height": 680}, has_touch=True,
+                            is_mobile=True, offline=True, reduced_motion="reduce")
+    page.set_default_timeout(3500)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    base = target.as_uri()
+    page.goto(base)
+    guide = page.locator("#onboarding-shell")
+    assert guide.is_visible()
+    assert page.locator("main").evaluate("el => el.hasAttribute('inert')")
+    page.keyboard.press("Shift+Tab")
+    assert page.evaluate("document.activeElement.dataset.act") == "ob-next"
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.dataset.act") == "ob-skip"
+    assert guide.locator('[data-act="ob-next"]').evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+    guide.locator("a.ref-btn").first.tap()
+    assert page.locator("#ref-popover").is_visible() and len(page.context.pages) == 1
+    page.keyboard.press("Escape")
+    assert guide.is_visible() and page.locator("#ref-popover").is_hidden()
+    guide.locator('[data-act="ob-next"]').tap()
+    guide.locator('[data-v="L2"]').tap()
+    guide.locator('[data-v="ops"]').tap()
+    guide.locator('[data-act="open-calibration"]').tap()
+    assert page.locator('[data-act="cal-apply"]').is_disabled()
+    page.locator('[data-act="cal-c500"][data-v="b"]').tap()
+    assert page.locator('[data-act="cal-challenge"]').is_disabled()
+    page.locator('[data-act="cal-c800"][data-v="a"]').tap()
+    assert page.locator('[data-act="cal-challenge"]').is_enabled()
+    page.keyboard.press("Escape")
+    assert guide.is_visible()
+    page.keyboard.press("Escape")
+    assert guide.is_hidden()
+    assert page.evaluate("[profile.obLevel, profile.analogy, profile.plan]") == ["L1", "exam", None]
+    page.reload()
+    assert guide.is_hidden()
+    page.goto(base + "?island=3")
+    assert page.locator("#view-stage").is_visible()
+    page.locator('#mission [data-act="pick"][data-v="1"]').tap()
+    page.locator('nav [data-v="map"]').tap()
+    page.go_back()
+    page.locator('#mission [data-act="pick"][aria-pressed="true"]').wait_for()
+    page.locator("#earned").tap()
+    page.reload()
+    assert page.locator("#view-profile").is_visible()
+    page.locator('[data-act="check-update"]').tap()
+    assert "离线本地文件模式" in page.locator("#toast").inner_text()
+    saved = page.evaluate("localStorage.getItem(storageKey)")
+    assert saved
+    page.goto(base + "?demo=1#profile")
+    assert page.locator("#view-profile").is_visible()
+    assert not page.locator('[data-act="confirm-reset"]').count()
+    assert page.evaluate("localStorage.getItem(storageKey)") == saved
+    page.goto(base + "?route=123")
+    assert page.locator("#route-id").input_value() == "123"
+    page.locator('[data-act="ws-tab"][data-v="lab"]').tap()
+    page.reload()
+    assert page.locator("#expr").is_visible()
+    assert not errors, errors
+    page.close()
+    print("OK touch, calibration, guest isolation, deep links and history", flush=True)
+
+
 def test_runtime_version_watchdog(browser, root_dir):
     """Verify via local HTTP server that stale build detects new version.json, shows banner, and reloads cleanly without looping."""
     import functools
@@ -370,7 +504,8 @@ def test_runtime_version_watchdog(browser, root_dir):
 
         page.route("**/version.json*", fake_new_version)
         page.goto(f"http://127.0.0.1:{port}/output/Miner-Isle.html", wait_until="networkidle")
-        # Immediately interact so watchdog politely shows banner instead of interrupting the user
+        # First visit opens onboarding; skip it (which also marks interaction so watchdog politely shows banner!)
+        page.locator('#onboarding-shell [data-act="ob-skip"]').first.click()
         page.locator('[data-act="hero-spot"][data-v="lighthouse"]').click()
         page.locator("#update-banner").wait_for(state="visible", timeout=5000)
         assert "v9.9.9" in page.locator("#update-banner").inner_text()
@@ -400,5 +535,6 @@ if __name__ == "__main__":
         chrome = p.chromium.launch(channel="chrome", headless=True)
         for size in ((1366, 768), (820, 900), (390, 844), (320, 680)):
             run(chrome, *size, path, out)
+        test_navigation_and_touch(chrome, path)
         test_runtime_version_watchdog(chrome, root)
         chrome.close()
