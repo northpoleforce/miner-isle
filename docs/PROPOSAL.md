@@ -3,8 +3,8 @@
 > **参赛赛道**：赛道二 · 工具与基础设施（Tools and Infrastructure）— 重点推荐方向：**游戏化 Bittensor Mining 指南（Gamified Mining Guide）**  
 > **团队信息**：项目名称：矿工岛 Miner Isle｜成员名单：[待填写]  
 > **一句话定位**：先咨询学习者背景、再通过六关实战与社区共创飞轮，让零基础新人成长为能独立排错、评测与贡献作品的 Bittensor 实践者。  
-> **可运行 MVP**：本地打开 [index.html](../index.html) 或零依赖离线单文件 [output/Miner-Isle.html](../output/Miner-Isle.html)（加 `?demo=1` 进入无痕访客模式）  
-> **路演演示**：[pitch.html](../pitch.html) ｜ [六页路演 PDF](../output/pdf/Miner-Isle.pdf)
+> **在线试玩 MVP**：https://northpoleforce.top/miner-isle/ （访客演示 `?demo=1`）｜GitHub 仓库：https://github.com/northpoleforce/miner-isle ｜离线单文件：[output/Miner-Isle.html](../output/Miner-Isle.html)  
+> **路演演示**：https://northpoleforce.top/miner-isle/pitch.html ｜ [六页路演 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf)
 
 ---
 

@@ -7,14 +7,15 @@
 
 ---
 
-## 直接试玩与参赛交付物
+## 在线试玩与参赛交付物
 
-| 交付物 | 本地 / 仓库入口 | 说明 |
+| 交付物 | 入口 | 说明 |
 |---|---|---|
-| 🎮 **一键离线便携版** | [output/Miner-Isle.html](output/Miner-Isle.html) | 单文件零依赖 HTML，Chrome / Edge / Safari 直接打开（加 `?demo=1` 开启无痕访客试玩；加 `?route=78109` 直达改造赛） |
+| 🌐 **在线试玩地址（HTTPS）** | https://northpoleforce.top/miner-isle/ | 腾讯云新加坡轻量服务器 + Cloudflare CDN 托管（访客演示：`?demo=1`；改造赛直达：`?route=78109`） |
+| 📽️ **在线六页路演演示** | https://northpoleforce.top/miner-isle/pitch.html ｜ [本地 PDF](output/pdf/Miner-Isle.pdf) | 方向键翻页，含实时像素画布与 6 页完整路演结构；[在线 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf) |
+| 🎮 **一键离线便携版** | [output/Miner-Isle.html](output/Miner-Isle.html) | 单文件零依赖 HTML，Chrome / Edge / Safari 断网直接打开 |
 | 🧩 **源码入口** | [index.html](index.html) | 完整模块化源码（`engine.js` / `data.js` / `art.js` / `app.js` / `style.css`），无需服务器、钱包、API 密钥或真实资金 |
 | 📖 **完整竞赛方案（6 模块标准模板）** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 严格按主办方 6 大模块模板编写，含 Mermaid 系统闭环图与评审维度映射 |
-| 📽️ **六页路演演示（HTML & PDF）** | [pitch.html](pitch.html) ｜ [output/pdf/Miner-Isle.pdf](output/pdf/Miner-Isle.pdf) | 方向键翻页，含实时像素画布与 6 页完整路演结构 |
 | ✅ **独立外部复核器** | [verify.py](verify.py) | 纯 Python 标准库脚本，重建 33 组改装并核验 JSON 记录与 UGC 挑战码，自动拒绝篡改成绩 |
 | 📚 **八册深度专题文档库** | [docs/](docs/) | 完整公开可读的系统全景、访谈分流、24 概念卡、16 任务卡、游戏增长、奖励合规、交接评估与学员随身指南 |
 | 📦 **完整交付压缩包** | [output/Miner-Isle-kit.zip](output/Miner-Isle-kit.zip) | 含源码、文档、便携单文件、路演 PDF 与全套测试脚本 |
