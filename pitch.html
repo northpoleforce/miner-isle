@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>矿工岛 Miner Isle · 路演演示</title>
+  <style>
+    @page { size:1280px 720px; margin:0 }
+    * { box-sizing:border-box }
+    body { margin:0; background:#122b45; color:#183751; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif }
+    section { width:1280px; height:720px; position:relative; background:#f1f9fa; overflow:hidden; padding:48px 66px; break-after:page; isolation:isolate }
+    section:last-of-type { break-after:auto }
+    h1,h2,h3,p { margin:0 }
+    h1 { font-size:88px; letter-spacing:-4px; line-height:1.15 }
+    h2 { font-size:46px; letter-spacing:-1px; line-height:1.25; margin:24px 0 14px }
+    h3 { font-size:24px; line-height:1.35 }
+    p { font-size:20px; line-height:1.52; color:#3e6073 }
+    b { font-weight:800 }
+    small { font-size:16px; color:#476479 }
+    header,footer,.row,.avatar,.line,.steps,.pills { display:flex; align-items:center }
+    header,footer,.row { justify-content:space-between }
+    header { font-size:19px; font-weight:750; color:#087568 }
+    footer { position:absolute; left:66px; right:66px; bottom:26px; color:#49657a; font-size:16px }
+    footer a { color:inherit; text-underline-offset:4px }
+    img,canvas { image-rendering:pixelated }
+    .night { background:#153450; color:white }
+    .night header,.night p,.night footer,.night small { color:#c7e1e9 }
+    .night h3 { color:#ffcf55 }
+    .avatar { gap:12px }
+    .avatar img { width:38px }
+    #cover { position:absolute; left:525px; top:146px; width:688px; height:390px; border:3px solid white; border-radius:28px; transform:rotate(-1.8deg); overflow:hidden; box-shadow:0 16px 36px #07192988 }
+    #cover canvas { width:100%; height:100%; display:block }
+    #first h1 { margin:92px 0 10px }
+    #first h3 { font-size:34px }
+    #first p { font-size:24px; line-height:1.55; margin:26px 0; max-width:430px }
+    .pills { gap:10px; flex-wrap:wrap; max-width:440px }
+    .pill { padding:6px 14px; border-radius:99px; background:#234c70; color:#d8f5f0; font-size:15px; font-weight:700; border:1px solid #3f769d }
+
+    .column { width:48.5% }
+    .scenario { background:white; padding:22px 24px; border:2px solid #b4d1da; border-radius:16px }
+    .scenario .avatar { font-size:20px; font-weight:750 }
+    .scenario img { width:42px }
+    .line { gap:14px; font-size:19px; margin:16px 0 }
+    .line span { min-width:52px; font-weight:650 }
+    .line b { font:700 21px ui-monospace,monospace; width:82px; text-align:right }
+    .rail { height:20px; background:#e1eef1; flex:1; border-radius:6px; overflow:hidden }
+    .rail i { display:block; height:100%; background:#f99336 }
+    .line:nth-child(3) i { background:#1ba68e }
+    .line:nth-child(4) i { background:#9869d6 }
+    .wide { margin:20px 0 18px }
+    .takeaway { display:block; border-left:6px solid #ef9b26; padding:6px 0 6px 18px; font-size:21px; color:#163855; line-height:1.5; background:#fff9ea; border-radius:0 10px 10px 0 }
+    .onboard-strip { display:flex; gap:14px; margin-top:16px }
+    .ob-chip { flex:1; background:#e0f4ef; border:1.5px solid #96cfc3; border-radius:12px; padding:10px 14px; font-size:16px; color:#134b46; line-height:1.45 }
+    .ob-chip strong { display:block; font-size:17px; color:#0b3947; margin-bottom:2px }
+
+    .steps { gap:0; justify-content:space-between; margin:34px 0 28px }
+    .stop { width:192px; height:190px; background:#fff; border:2px solid #183751; border-radius:17px; padding:18px 13px; text-align:center; box-shadow:0 6px #9bc1cc }
+    .stop h3 { margin:8px 0 5px; font-size:22px }
+    .stop p { font-size:16.5px; line-height:1.45 }
+    .stop img { height:52px }
+    .arrow { font-size:26px; font-weight:800; color:#178e84 }
+    .emblem { font:800 32px/52px ui-monospace,monospace; color:#167769 }
+    .highlight { background:#ffdf8a }
+    .band { display:flex; align-items:center; padding:18px 24px; gap:26px; background:#d8f2eb; border-radius:16px }
+    .band p { font-size:18.5px; color:#184552 }
+    .band h3 { min-width:170px; color:#00675b; font-size:22px }
+    .band.sub { margin-top:14px; background:#eaf3fa }
+    .band.sub h3 { color:#1a4b75 }
+
+    .audit { display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:26px }
+    .audit>div+div { border-left:1px solid #688294; padding-left:44px }
+    .audit p { font-size:19.5px; margin:10px 0 }
+    .number { font:800 50px/1.35 ui-monospace,monospace; letter-spacing:-1px; color:#fff; margin:8px 0 }
+    .dark-band { margin-top:26px; padding:16px 22px; border-radius:14px; background:#204566; border:1px solid #427095; font-size:18px; color:#d8edf5; line-height:1.5 }
+    .dark-band strong { color:#ffcf55 }
+
+    .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:28px; margin-top:26px }
+    .card { background:#fff; border:1.8px solid #b5d2db; border-radius:16px; padding:18px 20px }
+    .card img { height:52px; margin-bottom:8px }
+    .card h3 { border-top:3px solid #218a86; padding:12px 0 6px; font-size:22px }
+    .card p { font-size:17.5px; line-height:1.5 }
+    .flywheel { margin-top:20px; padding:16px 22px; background:#fff6dc; border:1.8px solid #e3b859; border-radius:14px; font-size:18.5px; color:#2b3d4f }
+    .flywheel strong { color:#8f4d00 }
+
+    .endlist { display:grid; grid-template-columns:165px 1fr; align-items:baseline; row-gap:22px; margin:26px 0 28px }
+    .endlist p { font-size:21px; color:#2b4b63 }
+    .endlist h3 { color:#086b61 }
+
+    @media screen {
+      main { position:fixed; inset:0; display:grid; place-items:center }
+      section { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) scale(var(--s,1)); display:none }
+      section.active { display:block }
+      body { cursor:pointer }
+    }
+    @media print { *{ print-color-adjust:exact; -webkit-print-color-adjust:exact } }
+  </style>
+</head>
+<body>
+<main>
+  <!-- Slide 01: 封面 -->
+  <section id="first" class="night active">
+    <header><span class="avatar"><img data-face="0" alt="">Proof of Intelligence · 深圳站</span><span>赛道二 · 工具与基础设施</span></header>
+    <div id="cover"><canvas width="360" height="204" id="scene"></canvas></div>
+    <h1>矿工岛</h1>
+    <h3>Miner Isle</h3>
+    <p>先咨询背景定制起点，再从一次零分出发，用六关实战与社区共创学会 Bittensor。</p>
+    <div class="pills">
+      <span class="pill">三问一题个性化分流</span>
+      <span class="pill">六关因果反转</span>
+      <span class="pill">离线单文件 + 独立复核</span>
+    </div>
+    <footer><span>游戏化 Bittensor Mining 指南 · 开源离线 MVP 与完整公开文档库</span><span>01 / 06</span></footer>
+  </section>
+
+  <!-- Slide 02: 痛点与解决方案 -->
+  <section>
+    <header><span>矿工岛　/　痛点与解决方案</span><span>个性化起点 + 第一次反转</span></header>
+    <h2>十题全对，为什么一分都没有？</h2>
+    <p>静态文档一刀切、看不懂因果。矿工岛先经「三问一题」按背景定制路径，再用 500 ms 与 800 ms 反转立见本质。</p>
+    <div class="row wide">
+      <div class="scenario column">
+        <div class="avatar"><img data-face="0" alt="">深思模型　10/10 正确 · 760 ms（超时）</div>
+        <div class="line"><span>小橘</span><div class="rail"><i style="width:0"></i></div><b>0%</b></div>
+        <div class="line"><span>薄荷</span><div class="rail"><i style="width:53.33%"></i></div><b>53.3%</b></div>
+        <div class="line"><span>葡萄</span><div class="rail"><i style="width:46.67%"></i></div><b>46.7%</b></div>
+      </div>
+      <div class="scenario column">
+        <div class="avatar"><img data-face="0" alt="">均衡模型　9/10 正确 · 420 ms（合格夺冠）</div>
+        <div class="line"><span>小橘</span><div class="rail"><i style="width:37.5%"></i></div><b>37.5%</b></div>
+        <div class="line"><span>薄荷</span><div class="rail"><i style="width:33.33%"></i></div><b>33.3%</b></div>
+        <div class="line"><span>葡萄</span><div class="rail"><i style="width:29.17%"></i></div><b>29.2%</b></div>
+      </div>
+    </div>
+    <strong class="takeaway">追问：放宽到 800 ms 后深思以 40% 反超；压到 300 ms 薄荷也出局。最优矿工永远由子网规则定义。</strong>
+    <div class="onboard-strip">
+      <div class="ob-chip"><strong>零基础 / 手机党</strong>字幕/外卖类比 · 3 分钟上手</div>
+      <div class="ob-chip"><strong>后端 / AI 工程师</strong>快照排错 + 代码工坊 miner.py</div>
+      <div class="ob-chip"><strong>Web3 / 产品 / 社群</strong>四本账拆解 + 合作沙盘 + UGC</div>
+    </div>
+    <footer><span>支持随时跳过访谈与 5 种类比切换；无需钱包、硬件或联网即可体验</span><span>02 / 06</span></footer>
+  </section>
+
+  <!-- Slide 03: 机制闭环与系统架构 -->
+  <section>
+    <header><span>矿工岛　/　机制闭环与架构</span><span>同一组矿工，五重角色视角</span></header>
+    <h2>从个性化起点到独立复核的完整闭环</h2>
+    <p>当矿工调交付、当验证者抓背题、站在网络算 Yuma、拆清四本账与快照，最后在陌生反向题中验证迁移。</p>
+    <div class="steps">
+      <div class="stop"><div class="emblem">3问1题</div><h3>起点分流</h3><p>6类画像与类比<br>自动生成培养单</p></div><span class="arrow">→</span>
+      <div class="stop"><img data-face="0" alt=""><h3>矿工交付</h3><p>时限/预算取舍<br>改造赛 78109</p></div><span class="arrow">→</span>
+      <div class="stop"><img data-face="1" alt=""><h3>验证评测</h3><p>留出样本抓背题<br>保护等价解法</p></div><span class="arrow">→</span>
+      <div class="stop"><div class="emblem">κ = ½</div><h3>共识与四账</h3><p>Yuma 裁剪边界<br>拆清 Alpha 与现金</p></div><span class="arrow">→</span>
+      <div class="stop highlight"><div class="emblem">MI1</div><h3>复核与共创</h3><p>verify.py 防篡改<br>错题变离线关卡</p></div>
+    </div>
+    <div class="band">
+      <h3>独立外部复核</h3>
+      <p>导出 <b>miner-isle.json</b>，纯 Python 标准库 <b>verify.py</b> 重建航线 78109 的 33 种组合并核验 <b>MI1-...</b> 挑战码校验和，拒绝虚报 1 ms 等篡改。</p>
+    </div>
+    <div class="band sub">
+      <h3>零依赖离线架构</h3>
+      <p>纯静态 HTML/JS/Canvas，单文件 <b>Miner-Isle.html</b> 离线可跑；已通过 10,000 组双向合约单测与四视口（320–1366px）全流程自动测试。</p>
+    </div>
+    <footer><span>分步教学模拟，不冒充主网实时状态；支持 Chutes / Synth / Affine 真实子网对照</span><span>03 / 06</span></footer>
+  </section>
+
+  <!-- Slide 04: 防作弊与博弈防御 -->
+  <section class="night">
+    <header><span>矿工岛　/　防作弊与博弈防御</span><span>协议内攻防 + 学习端防刷</span></header>
+    <h2>如果有人只想低成本拿高分，规则还可靠吗？</h2>
+    <div class="audit">
+      <div>
+        <h3>攻击 1 · 矿工只背公开样例</h3>
+        <p>薄荷硬编码 2、4、6 的两倍，凭 100 ms 拿下最高分。现场请评委出任意新整数（如 7）：</p>
+        <div class="number">57.1% → 0%</div>
+        <p>薄荷返回 0 归零；同时小橘（<code>2*x</code>）与葡萄（<code>x+x</code>）两种等价正确写法均获保护，避免误杀好矿工。</p>
+      </div>
+      <div>
+        <h3>攻击 2 · 验证者异常抬分与多数边界</h3>
+        <p>验证者 C 把 100% 权重全给薄荷。当 C 仅占 35% 有效权益时，简化 Yuma（κ=0.5）将上限压至 20%：</p>
+        <div class="number">44.5% → 24.1%</div>
+        <p>将 C 切换为 <b>55%</b> 多数权益时，薄荷反升至 <b>100%</b>——裁剪防少数抬分，但挡不住多数偏袒。</p>
+      </div>
+    </div>
+    <div class="dark-band">
+      <strong>学习端与合规防刷：</strong>(1) <b>verify.py</b> 独立重算拒绝篡改记录；(2) 第 6 关随机切换「高分优先 / 误差反向 (CRPS)」防背选项；(3) 严守深圳无资金合规底线，学习星不兑币、不按拉人头计酬（参照银发〔2026〕42号）。
+    </div>
+    <footer><span>两组独立实验　/　<a href="https://guides.learnbittensor.org/learn/yuma-consensus">Yuma 矿工侧公式</a>　/　明确省略债券与跨期状态</span><span>04 / 06</span></footer>
+  </section>
+
+  <!-- Slide 05: 角色、评估标准与增长飞轮 -->
+  <section>
+    <header><span>矿工岛　/　角色、评估与增长</span><span>六条专长出口 · 作品证明能力</span></header>
+    <h2>面对陌生任务仍能独立解释，才算真学会</h2>
+    <p>按作品验收六大专长（不限编程背景），核心评估指标为<strong>陌生任务独立迁移率</strong>，而非刷题时长。</p>
+    <div class="grid">
+      <div class="card">
+        <img data-face="0" alt="">
+        <h3>矿工工程 &amp; 节点运维</h3>
+        <p>排查 NetUID 88 三零分快照（无请求 / 字段错 / 周期滞后），改造赛追求 1 点成本与 60 ms 延迟，导出本地 15 样本 <b>miner.py</b>。</p>
+      </div>
+      <div class="card">
+        <img data-face="1" alt="">
+        <h3>验证评测 &amp; 经济分析</h3>
+        <p>在《失约的字幕》补齐嘉宾姓名漏判与合法异写误伤；拆解四本账并完成返工亏损与对手升级压力测试。</p>
+      </div>
+      <div class="card">
+        <img data-face="2" alt="">
+        <h3>子网机制 &amp; 社区导师</h3>
+        <p>接受同伴红队攻击并迭代评分规范；把踩坑封装成离线 <b>MI1-...</b> 不泄底挑战卡，让下一位新人独立复现。</p>
+      </div>
+    </div>
+    <div class="flywheel">
+      <strong>社区增长飞轮（非资金驱动）：</strong>真实踩坑 → 封装不泄底挑战卡（Wordle 模式）→ 同伴 3 分钟离线解出 → 独立复核入库 → 下一批新人从更优质题库起步。
+    </div>
+    <footer><span>评估包已就绪：AB 平行前后测 + 隔日误差反向盲测（见 docs/07）　/　参考 IES 实践指南与 Butler 2010</span><span>05 / 06</span></footer>
+  </section>
+
+  <!-- Slide 06: 商业模式与分阶段落地 -->
+  <section>
+    <header><span>矿工岛　/　商业模式与落地</span><span>面向开发者工作坊与子网团队</span></header>
+    <h2>第一份真实任务包，从一段失败日志开始</h2>
+    <div class="endlist">
+      <h3>今日已交付</h3>
+      <p>个性化六关离线 MVP、改造赛、合作沙盘、代码工坊、UGC 共创、独立复核器 <b>verify.py</b> 与 9 册公开文档库。</p>
+      <h3>阶段 1 试点</h3>
+      <p>招募 5 位不同背景新人执行 AB 平行卷与隔日迁移盲测，测量「陌生题独立迁移率」与首次修复用时，后续与等时长静态指南随机对照。</p>
+      <h3>阶段 2 商业</h3>
+      <p>个人学习永久免费。向技术工作坊与合规地区子网团队提供<b>定制版本化关卡、题库维护与匿名测评报告</b>（单班预算透明核算，绝不倒扣劳动或补贴套利）。</p>
+    </div>
+    <div class="band">
+      <h3>寻找首个共创方</h3>
+      <p>欢迎任意一支子网团队提供：<b>1 份公开评分规范 + 1 段脱敏失败日志</b>。<br>我们用「每位成功接入者节省的导师分钟数」共同检验产品真实价值。</p>
+    </div>
+    <footer><span>学习效果与商业转化均属待验证假设，无虚构数据　/　<a href="https://www.bittensor.com/docs/guides/mining">Bittensor 官方指南</a></span><span>06 / 06</span></footer>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script>
+  const screens = [...document.querySelectorAll('section')];
+  const fit = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1280, innerHeight / 720));
+  fit();
+  addEventListener('resize', fit);
+  let current = 0;
+  function change(delta) {
+    current = Math.min(screens.length - 1, Math.max(0, current + delta));
+    screens.forEach((s, i) => s.classList.toggle('active', i === current));
+  }
+  document.querySelectorAll('[data-face]').forEach(img => (img.src = Archipelago.portrait(Number(img.dataset.face))));
+  Archipelago.paint(document.getElementById('scene').getContext('2d'), 1200, 0, 0, [true, true, true, true, true, true]);
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) change(1);
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) change(-1);
+    if (e.key === 'Home') change(-5);
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('a')) change(e.clientX < innerWidth * 0.25 ? -1 : 1);
+  });
+</script>
+</body>
+</html>

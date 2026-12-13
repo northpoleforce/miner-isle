@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eaf7f8">
+  <title>矿工岛 · Miner Isle — 游戏化 Bittensor 挖矿与生态学习指南</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <button class="brand plain" data-act="home" aria-label="矿工岛训练场"><img id="mascot" alt=""><strong>矿工岛</strong><span>Miner Isle</span></button>
+      <nav aria-label="主菜单">
+        <button class="tab active" data-act="home"><i data-icon="pad"></i>训练场</button>
+        <button class="tab" data-act="interview"><i data-icon="compass"></i>起点访谈</button>
+        <button class="tab" data-act="workshop"><i data-icon="flag"></i>实战工坊</button>
+        <button class="tab" data-act="atlas"><i data-icon="book"></i>生态图鉴</button>
+        <button class="tab" data-act="map"><i data-icon="map"></i>成长地图</button>
+      </nav>
+      <div class="tools">
+        <button id="earned" data-act="map" aria-label="查看已收集的能力星"></button>
+        <button class="plain square" id="sound" data-act="sound" aria-label="开启音效"></button>
+        <button class="plain square" data-act="help" aria-label="玩法与术语" title="玩法与术语"><i data-icon="help"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="guidebar" class="guidebar" aria-label="个性化学习引导"></section>
+    <section class="journey" aria-label="训练关卡">
+      <div class="caption"><i data-icon="flag"></i>Bittensor 六关实战营</div>
+      <div id="steps"></div>
+    </section>
+    <section class="game">
+      <div class="console">
+        <div class="world" id="world">
+          <canvas id="sea" width="360" height="204" aria-label="小橘、薄荷和葡萄三个矿工岛，经由线路向验证灯塔交付结果。"></canvas>
+          <span class="location" id="location"></span>
+          <button class="replay" data-act="replay"><i data-icon="undo"></i>重置本关</button>
+          <button class="lighthouse" data-act="help" aria-label="认识验证者">验证者</button>
+          <div id="nameplates"></div>
+        </div>
+        <div class="telemetry">
+          <div class="readline"><strong id="meter-title"></strong><button class="plain link" data-act="math">怎么算的 <i data-icon="info"></i></button></div>
+          <div id="meters"></div>
+          <div id="evidence"></div>
+        </div>
+      </div>
+      <article id="mission" class="panel" aria-live="polite"></article>
+    </section>
+    <footer><span><i data-icon="shield"></i>离线教学模拟 · 无需钱包 · 无真实资金或代币承诺</span><button data-act="sources" class="plain">协议依据与合规边界 <i data-icon="external"></i></button></footer>
+  </main>
+  <dialog id="popup" aria-labelledby="dialog-title"><div class="modal-top"><h2 id="dialog-title"></h2><button class="plain square" data-act="close" aria-label="关闭"><i data-icon="close"></i></button></div><div id="inside"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script src="engine.js"></script>
+  <script src="data.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

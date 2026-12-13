@@ -1,0 +1,3607 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eaf7f8">
+  <title>矿工岛 · Miner Isle — 游戏化 Bittensor 挖矿与生态学习指南</title>
+  <style>:root {
+  color-scheme:light;
+  --navy:#193954;--ink:#132f4b;--muted:#506b80;--tide:#007a72;
+  --teal:#17ae98;--sun:#ffba3e;--edge:#cadfe6;--fog:#edf6f8;
+  --round:20px;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); font:16px/1.55 ui-rounded,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:#ebf6f7 radial-gradient(#cfe5e9 .9px,transparent 1.1px) 0 0/18px 18px }
+button,input,select,textarea { font:inherit; color:inherit }
+button { cursor:pointer; border:0; background:none; padding:0; font-weight:650; touch-action:manipulation; transition:transform .15s,background .15s,color .15s }
+button:disabled { cursor:default; opacity:.55 }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible { outline:3px solid #4c52c7; outline-offset:3px }
+button:active:not(:disabled) { transform:translateY(2px) }
+button:not(:disabled):hover { color:#086c76 }
+a { color:#006965; overflow-wrap:anywhere; text-underline-offset:3px }
+h1,h2,h3,p { margin:0 }
+svg,i { vertical-align:middle; flex:none; display:inline-flex; align-items:center; justify-content:center; font-style:normal }
+svg { width:1.2em; height:1.2em; stroke:currentColor; stroke-width:2.1; fill:none; stroke-linecap:round; stroke-linejoin:round }
+img,canvas { image-rendering:pixelated }
+.wrap { width:min(1220px,94%); margin:auto }
+header { background:#fcfffe; border-bottom:2px solid var(--navy) }
+.top,.brand,nav,.tab,.tools,.square,.caption,.journey,#steps,#earned,.readline,.link,footer,footer span,.modal-top,.section-head,.row,.meta,.tag,.status,.inline,.cta,.actionbar,.option,.hint,.guidebar,.guide-copy,.guide-acts,.chips { display:flex; align-items:center }
+.top,.journey,.readline,footer,.modal-top,.section-head,.row,.option,.guidebar { justify-content:space-between }
+.top { height:74px; gap:14px }
+.brand { gap:10px; flex:none }
+.brand img { width:40px }
+.brand strong { font-size:24px; font-weight:900; letter-spacing:-1px }
+.brand span { padding-top:3px; font:900 15px/1.1 ui-rounded,"Arial Rounded MT Bold",sans-serif; color:var(--muted) }
+nav { gap:22px; height:100% }
+.tab { height:100%; gap:6px; color:var(--muted); position:relative; font-size:15px; white-space:nowrap }
+.tab.active { color:var(--ink); font-weight:800 }
+.tab.active:after { content:""; position:absolute; height:5px; background:#fdae32; bottom:0; left:0; right:0; border-radius:6px 6px 0 0 }
+.tools { gap:10px; flex:none }
+.square { width:36px; height:36px; justify-content:center; font-size:18px; border-radius:10px }
+.square:hover,.plain:focus-visible { background:var(--fog) }
+#earned { background:#fff1c8; border:1.5px solid #d39935; border-radius:10px; gap:6px; padding:5px 10px; font:bold 15px/1.4 var(--mono); white-space:nowrap }
+.star { width:19px; height:19px; fill:#ffbf34; stroke:#945014; stroke-width:1.65 }
+
+/* Personalized Guide Bar */
+.guidebar { margin-top:14px; padding:10px 16px; background:#ffffff; border:1.8px solid #8eb8c5; border-radius:14px; gap:12px; flex-wrap:wrap; box-shadow:0 3px 0 #cfe1e6 }
+.guidebar.personalized { background:#f0fbf6; border-color:#4ba794 }
+.guidebar.hidden { display:none }
+.guide-copy { gap:10px; font-size:14px; color:#274a64; flex:1; min-width:240px; flex-wrap:wrap }
+.guide-copy strong { color:var(--ink) }
+.guide-pill { background:#dff6ec; color:#006857; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:800; white-space:nowrap }
+.guide-acts { gap:8px; flex-wrap:wrap }
+.guide-btn { border:1.5px solid var(--navy); background:var(--sun); color:var(--ink); border-radius:9px; padding:5px 12px; font-size:13px; font-weight:800; box-shadow:0 2px var(--navy); white-space:nowrap }
+.guide-btn:hover:not(:disabled) { background:#ffcd68; color:var(--ink) }
+.guide-btn.ghost { background:#fff; box-shadow:none; border-color:#9bb6c4; color:#2b506a; font-weight:700 }
+.guide-btn.ghost:hover:not(:disabled) { background:var(--fog) }
+.analogy-select { border:1.5px solid #9bb6c4; background:#fff; border-radius:9px; padding:4px 8px; font-size:13px; font-weight:700; color:#244760; cursor:pointer }
+
+.journey { padding:18px 0 16px; gap:14px }
+.caption { gap:8px; font-size:16px; font-weight:800; flex:none }
+.caption svg { fill:var(--sun); font-size:19px }
+#steps { width:min(78%,900px); gap:6px; justify-content:space-between }
+.step { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:13.5px; color:var(--muted) }
+.step b { display:grid; place-items:center; width:28px; height:28px; font:bold 13px var(--mono); border-radius:50%; color:var(--muted); border:1.5px solid #b5cbd6; background:#f6fbfb; flex:none }
+.step.done b { background:#b6f1db; border-color:var(--tide); color:var(--tide) }
+.step.current { color:var(--ink); font-weight:800 }
+.step.current b { color:var(--ink); background:#ffd258; border:2px solid var(--ink); box-shadow:0 2px var(--ink) }
+.dash { flex:1; min-width:3px; border-bottom:2px dashed #aecad1 }
+
+.game { display:grid; grid-template-columns:minmax(0,1.68fr) minmax(375px,1fr); gap:20px; align-items:start }
+.panel,.console,dialog { border:2px solid var(--navy); background:#fff; border-radius:var(--round); box-shadow:0 5px 0 #abc8cf }
+.console { overflow:hidden; min-width:0 }
+.world { position:relative; background:#8cd9ff; border-bottom:2px solid var(--navy); isolation:isolate }
+#sea { width:100%; height:auto; display:block; aspect-ratio:360/204 }
+.location,.replay,.plate,.lighthouse { position:absolute; display:flex; align-items:center; justify-content:center; gap:6px; font-size:clamp(12px,1.05vw,14px); font-weight:750 }
+.location,.replay { padding:5px 11px; top:4.5%; border-radius:9px }
+.location { color:white; left:2.7%; background:#193954ed }
+.location:before { content:""; width:7px; height:7px; background:#74f9c3; border-radius:50% }
+.replay { right:2.7%; background:#f7ffffde; border:1px solid #437192 }
+.plate,.lighthouse { transform:translate(-50%,-50%); padding:3px 11px; background:#fffff7; border:2px solid var(--navy); color:var(--navy); box-shadow:0 2px #193954; border-radius:8px; white-space:nowrap; line-height:1.35 }
+.plate.own { background:#ffda62 }
+.plate.won { background:#b6f6d8 }
+.plate .star { width:15px; height:15px }
+.plate:nth-child(1){ left:17.5%;top:77% }
+.plate:nth-child(2){ left:50%;top:90% }
+.plate:nth-child(3){ left:82.5%;top:77% }
+.lighthouse { left:50%;top:44%; font-size:12px; background:var(--navy); color:white; box-shadow:none; border:1px solid #bfe9fc; padding:2px 8px }
+.lighthouse:hover:not(:disabled) { color:var(--sun) }
+.lighthouse:active:not(:disabled){ transform:translate(-50%,-50%) }
+
+.telemetry { padding:18px 22px 20px; background:white }
+.readline { gap:12px; margin-bottom:13px }
+.readline strong { font-size:16.5px }
+.link { gap:5px; font-size:14px; color:#226584; white-space:nowrap }
+#meters { display:grid; grid-template-columns:repeat(3,1fr); gap:4.5% }
+.reading { min-width:0 }
+.meta { gap:6px; font-weight:750 }
+.meta img,.smallbot { width:25px; height:auto }
+.meta strong { font:800 clamp(15px,1.55vw,21px) var(--mono); margin-left:auto; white-space:nowrap }
+.bar { height:11px; margin:7px 0 6px; border-radius:6px; background:#e5eff3; overflow:hidden }
+.bar b { display:block; height:100%; background:var(--color); border-radius:6px; animation:grow .4s ease-out; transform-origin:left }
+@keyframes grow { from { transform:scaleX(0) } }
+.reading small { display:block; color:var(--muted); font-size:13.5px }
+.danger { color:#b13925!important; font-weight:700 }
+#evidence:not(:empty) { border-top:1px solid var(--edge); margin-top:13px; padding-top:10px; font-size:13.5px; color:var(--muted) }
+
+/* Four-ledger mini cards inside telemetry */
+.ledger-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; margin-top:8px }
+.ledger-card { border:1.5px solid #c5dce3; border-radius:11px; padding:9px 11px; background:#f8fcfd; font-size:13px; line-height:1.5 }
+.ledger-card strong { display:block; color:var(--ink); font-size:13.5px; margin-bottom:2px }
+.ledger-card b { font-family:var(--mono); color:#0b6e67 }
+.ledger-card.warn { background:#fff5eb; border-color:#e8b384 }
+.ledger-card.warn b { color:#a83b1c }
+
+.panel { padding:clamp(18px,2vw,26px); min-width:0; display:flex; flex-direction:column; align-self:stretch }
+.section-head { gap:12px; margin-bottom:12px }
+.tag,.inline,.status { gap:6px }
+.tag { font-size:13.5px; background:#dff6ec; color:#006857; border-radius:7px; padding:4px 10px; font-weight:750 }
+.tag img { width:19px }
+.level { color:var(--muted); font-size:13.5px; font-weight:600 }
+h1 { font-size:clamp(22px,1.95vw,27px); line-height:1.32; letter-spacing:-.5px; font-weight:850; text-wrap:balance }
+.intro { margin-top:8px; font-size:15.5px; line-height:1.62; color:#3f5a71 }
+.analogy-note { margin-top:10px; padding:8px 11px; border-left:3.5px solid var(--teal); background:#f1fbf8; border-radius:0 9px 9px 0; font-size:13px; color:#2b5466; line-height:1.55 }
+.analogy-note small { display:block; color:#577689; margin-top:2px }
+.rule { background:#ecf6fa; padding:11px 13px; border-radius:10px; font-size:14.5px; color:#264761; margin:13px 0; line-height:1.55 }
+.rule strong { color:#114766 }
+.rule svg { vertical-align:-4px; margin-right:5px }
+.prompt { font-size:15.5px; font-weight:800; margin-bottom:9px }
+.choices { display:grid; gap:9px; margin-bottom:14px }
+.option { border:1.7px solid #bed1da; border-radius:12px; padding:10px 13px; text-align:left; font-size:15px; gap:7px; min-height:50px; box-shadow:0 2px #e2edf1; width:100% }
+.option:hover:not(:disabled) { border-color:#407899; background:#f7fcff }
+.option[aria-pressed="true"] { border-color:var(--navy); background:#fff2c9; box-shadow:0 2px var(--navy) }
+.option[aria-pressed="true"] .radio { box-shadow:inset 0 0 0 4px #fff9de; background:var(--navy); border-color:var(--navy) }
+.option .radio { width:18px; height:18px; border-radius:100%; border:1.8px solid #adc2d1; background:white; flex-shrink:0 }
+.option .num { font:600 13.5px/1.35 var(--mono); color:#35536b; white-space:nowrap }
+.option .badge { padding:2px 6px; background:#d9e9f2; font-size:12px; color:#3e607b; border-radius:5px; white-space:nowrap }
+.option strong { margin-right:auto; font-weight:750 }
+.option svg { width:20px; height:20px }
+.option img { width:25px }
+.option small { font-weight:500 }
+
+.actionbar { margin-top:auto; gap:10px; flex-wrap:wrap }
+.cta,.secondary { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:2px solid var(--navy); border-radius:12px; background:var(--sun); color:var(--ink); min-height:50px; font-size:17px; padding:8px 14px; font-weight:800; box-shadow:0 4px 0 var(--navy); text-decoration:none }
+.cta { width:100% }
+.secondary { background:white; font-size:14.5px; white-space:nowrap; min-height:48px; flex:1 }
+.cta:hover:not(:disabled) { color:var(--ink); background:#ffcd68; transform:translateY(-1px) }
+.cta:active:not(:disabled),.secondary:active:not(:disabled) { box-shadow:0 1px var(--navy); transform:translateY(3px) }
+.cta:disabled { background:#dbe7ec; opacity:1; color:#506575; box-shadow:0 3px #92a8b9; border-color:#91aaba }
+.hint { font-size:14px; margin:13px auto 0; color:var(--muted); gap:5px }
+.coach,.feedback { font-size:14.5px; background:#fff4d6; border-radius:10px; padding:11px 13px; margin:0 0 14px; line-height:1.6 }
+.coach { margin:10px 0 0 }
+.feedback.good { background:#daf7e9 }
+.feedback h3 { font-size:16px; margin:0 0 4px; color:#91531e }
+.feedback.good h3 { color:#006a50 }
+.feedback .star { margin-right:5px; vertical-align:-4px }
+.status { font-size:13.5px; margin:4px 0 12px; color:#466478 }
+footer { gap:12px; padding:18px 2px 26px; font-size:14px; color:var(--muted) }
+footer span,footer button { gap:6px; font-weight:500 }
+footer button { display:inline-flex; align-items:center }
+
+table { width:100%; font-size:13.5px; border-collapse:collapse; font-variant-numeric:tabular-nums; text-align:center; margin:8px 0 14px }
+th,td { border-bottom:1px solid var(--edge); padding:6px 4px }
+th { background:var(--fog) }
+tr.hot { background:#fff3cc; font-weight:750 }
+.sampler,.segments { display:flex; gap:8px; align-items:center; margin:0 0 14px; flex-wrap:wrap }
+.sampler input { width:84px; border:1.5px solid #9cb7c5; border-radius:8px; height:42px; text-align:center; font:bold 17px var(--mono) }
+.sampler button,.segments button,.sm { border:1.5px solid #a8bdc9; padding:7px 11px; border-radius:9px; min-height:40px; background:white; font-size:14px }
+.segments button:hover:not(:disabled),.sampler button:hover:not(:disabled) { background:#cff3e9; color:var(--ink) }
+.sampler button:last-child,.segments button[aria-pressed="true"],.segments button[aria-pressed="true"]:hover:not(:disabled) { background:var(--navy); color:white; border-color:var(--navy) }
+.sampler button:last-child { flex:1 }
+.segments button { flex:1; min-width:80px }
+.compact { gap:7px }
+.compact .option { padding:8px 12px; min-height:44px }
+
+dialog { padding:0; width:min(720px,95%); max-height:90dvh; box-shadow:0 8px var(--navy); color:var(--ink) }
+dialog::backdrop { background:#0b233e85; backdrop-filter:blur(4px) }
+.modal-top { position:sticky; top:0; z-index:2; background:white; padding:16px 22px; border-bottom:1px solid var(--edge) }
+h2 { font-size:20px; line-height:1.35 }
+#inside { padding:18px 22px 26px; overflow-wrap:anywhere }
+#inside p,#inside ul,#inside ol { margin:6px 0 13px; color:#37576f; line-height:1.68; font-size:15px }
+#inside ul,#inside ol { padding-left:1.3em }
+#inside h3 { font-size:16.5px; margin-top:16px; color:var(--ink) }
+#inside h3:first-child { margin-top:0 }
+#inside .row { gap:10px; margin:10px 0; flex-wrap:wrap }
+#inside .cta { margin:8px 0; font-size:15.5px }
+#inside .option { width:100%; margin-top:8px }
+#inside .option strong { display:block }
+#inside .option small { color:var(--muted); font-size:13.5px }
+#inside .badge { margin-left:auto }
+
+.chips { gap:7px; flex-wrap:wrap; margin:8px 0 14px }
+.chip { border:1.5px solid #adc3d0; background:#fff; border-radius:99px; padding:6px 12px; font-size:13.5px; color:#2b4d67 }
+.chip[aria-pressed="true"] { background:#fff2c9; border-color:var(--navy); color:var(--ink); font-weight:800; box-shadow:0 2px var(--navy) }
+.chip:hover:not(:disabled) { border-color:#3d7798; background:#f2fafd }
+
+.plan-card { background:#f1fbf7; border:2px solid #2b8d7e; border-radius:14px; padding:15px 17px; margin:14px 0 }
+.plan-card h3 { color:#00675a; margin-top:0!important }
+.plan-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 }
+.plan-box { background:#fff; border:1px solid #c3e2da; border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.55 }
+.plan-box b { display:block; font-size:12.5px; color:#0b6e65; margin-bottom:2px }
+
+.concept-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0 }
+.concept-card { border:1.5px solid #c4dbe3; border-radius:12px; padding:11px 13px; background:#fafdfe }
+.concept-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px }
+.tier-badge { font:800 11.5px var(--mono); padding:2px 7px; border-radius:6px; background:#193954; color:#fff }
+.tier-A { background:#007a72 }
+.tier-B { background:#2a6496 }
+.tier-C { background:#7c53b8 }
+.tier-D { background:#b3641c }
+.tier-E { background:#445566 }
+.concept-card p { margin:4px 0!important; font-size:13.5px!important }
+.concept-card details { margin-top:6px; font-size:13px; color:#25556e }
+.concept-card summary { cursor:pointer; font-weight:700; color:#0d6a64 }
+
+.card-box { border:1.5px solid #bed4dc; border-radius:12px; padding:12px 14px; margin:10px 0; background:#fbfefe }
+.card-box h4 { margin:0 0 6px; font-size:15.5px; color:var(--ink) }
+
+.share-box { background:#183954; color:#e5fff4; border-radius:12px; padding:13px 15px; font:13.5px/1.6 var(--mono); white-space:pre-wrap; margin:10px 0; word-break:break-word }
+.field-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 }
+.field { display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:700; color:#2b4f69 }
+.field input,.field select,.field textarea { border:1.5px solid #9cb7c5; border-radius:8px; padding:7px 9px; font-weight:500; background:#fff; width:100% }
+.opt-row { display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:6px; margin-bottom:7px }
+.opt-row input { border:1.5px solid #9cb7c5; border-radius:7px; padding:6px; font-size:13.5px; width:100% }
+
+pre,code { font-family:var(--mono); font-size:13.5px }
+pre { background:#183954; color:#ceffe4; white-space:pre-wrap; border-radius:12px; padding:14px }
+#expr { font:16px var(--mono); color:#fff; background:#2c536f; border:1px solid #80c7dc; border-radius:5px; width:min(175px,80%); padding:6px }
+#toast { pointer-events:none; opacity:0; transition:opacity .2s; position:fixed; z-index:10; bottom:28px; left:50%; transform:translateX(-50%); padding:10px 18px; color:white; background:#172e45; border-radius:12px; font-weight:700; text-align:center; max-width:90vw }
+#toast.show { opacity:1 }
+#live { background:#e6f6fb; padding:12px; border-radius:10px; margin:10px 0 }
+
+.deck { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:10px }
+.deck button { border:1.5px solid #b1c9d1; padding:11px 6px; border-radius:10px; font-size:13.5px; line-height:1.7 }
+.deck button[aria-pressed="true"] { background:#fff2c9; border-color:var(--ink); box-shadow:0 2px var(--ink) }
+.deck strong { font-size:16px }
+.statusline { display:flex; gap:8px; margin-bottom:12px }
+.statusline span { text-align:center; flex:1; font-size:13px; padding:9px 2px; border-radius:10px }
+.statusline .ok { background:#dcf7ea; color:#105f50 }
+.statusline .bad { background:#ffeae4; color:#923b20 }
+.statusline b { display:block; font:700 19px/1.5 var(--mono) }
+.fine { font-size:13.5px }
+
+@media(max-width:1100px) {
+  .wrap { width:95% }
+  .game { gap:15px; grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr) }
+  .brand span { display:none }
+  nav { gap:14px }
+  .tab { font-size:14px; gap:4px }
+  #steps { gap:4px }
+  .step { font-size:12.5px }
+  .panel { padding:18px }
+  .telemetry { padding:16px }
+}
+@media(max-width:900px) {
+  .caption { display:none }
+  #steps { width:100%; max-width:none }
+  .journey { padding:14px 0 }
+  .brand strong { font-size:20px }
+  .top { height:64px; gap:8px }
+  .brand img { width:34px }
+  .game { grid-template-columns:minmax(0,1.3fr) minmax(318px,1fr) }
+  .meta { flex-wrap:wrap }
+  .meta strong { width:100%; font-size:18px }
+  .plate,.lighthouse { padding:2px 6px; font-size:11px }
+  .location,.replay { font-size:11px; padding:4px 7px }
+}
+@media(max-width:760px) {
+  .wrap { width:min(95%,600px) }
+  .game { display:flex; flex-direction:column; gap:15px }
+  .console,.panel { width:100% }
+  .top { flex-wrap:wrap; height:auto; padding:8px 0 0; gap:6px }
+  nav { order:3; width:100%; justify-content:space-between; gap:2px; height:42px; border-top:1px solid #e2eef2 }
+  .tab { font-size:13px; padding:0 3px; gap:3px }
+  .tab svg { width:14px; height:14px }
+  .tab.active:after { height:4px }
+  .brand strong { font-size:20px }
+  .brand img { width:30px }
+  .tools { gap:4px }
+  .square { width:32px; height:32px; font-size:16px }
+  .step { gap:2px; font-size:11px; flex-direction:column }
+  .step b { width:23px; height:23px; font-size:11.5px }
+  .dash { margin-bottom:17px }
+  #steps { gap:2px }
+  .journey { padding:11px 0 9px }
+  #earned { font-size:12.5px; padding:3px 7px }
+  .star { width:16px; height:16px }
+  .meta strong { width:auto; font-size:15.5px }
+  .telemetry { padding:12px }
+  .meta img { width:16px }
+  .meta { font-size:12px; gap:3px }
+  .bar { height:8px; margin:5px 0 4px }
+  .reading small { font-size:11.5px }
+  .ledger-grid,.plan-grid,.concept-grid,.field-grid { grid-template-columns:1fr }
+  .console,.panel { border-radius:15px; box-shadow:0 3px #abc8cf }
+  .plate,.lighthouse { border-width:1.5px }
+  .lighthouse { font-size:10px }
+  h1 { font-size:21px }
+  .panel { padding:16px }
+  .cta { font-size:15.5px; min-height:46px }
+  footer { font-size:12px; flex-wrap:wrap; justify-content:center; gap:6px }
+  .modal-top { padding:13px 16px }
+  #inside { padding:14px 15px 22px; font-size:14.5px }
+  .guidebar { padding:9px 11px }
+  .guide-copy { font-size:13px; min-width:0 }
+}
+@media(max-width:420px) {
+  .tab i { display:none }
+  .tab { font-size:12.5px }
+  .meta img,.brand span { display:none }
+  .option .num { font-size:12px }
+  .reading small { font-size:11px }
+  .meta strong { font-size:14.5px }
+  .location,.replay { font-size:10px }
+  .plate { font-size:10px }
+  .deck button { font-size:12px }
+  .statusline b { font-size:16px }
+  #route-id { width:64px; font-size:15px }
+  .opt-row { grid-template-columns:1fr 1fr }
+}
+@media(prefers-reduced-motion:reduce) { *{ animation:none!important; transition:none!important } }
+@media(min-width:1051px) and (max-height:820px) {
+  .top { height:62px }
+  .guidebar { margin-top:10px; padding:8px 14px }
+  .journey { padding:12px 0 12px }
+  .panel { padding:18px 20px }
+  .telemetry { padding:14px 18px }
+  .world { max-height:390px; overflow:hidden }
+  .rule { margin:10px 0; padding:9px 12px }
+  .choices { gap:7px; margin-bottom:11px }
+  .option { padding:8px 11px; min-height:44px }
+  .panel .cta { min-height:45px }
+  footer { padding:14px 2px }
+}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <button class="brand plain" data-act="home" aria-label="矿工岛训练场"><img id="mascot" alt=""><strong>矿工岛</strong><span>Miner Isle</span></button>
+      <nav aria-label="主菜单">
+        <button class="tab active" data-act="home"><i data-icon="pad"></i>训练场</button>
+        <button class="tab" data-act="interview"><i data-icon="compass"></i>起点访谈</button>
+        <button class="tab" data-act="workshop"><i data-icon="flag"></i>实战工坊</button>
+        <button class="tab" data-act="atlas"><i data-icon="book"></i>生态图鉴</button>
+        <button class="tab" data-act="map"><i data-icon="map"></i>成长地图</button>
+      </nav>
+      <div class="tools">
+        <button id="earned" data-act="map" aria-label="查看已收集的能力星"></button>
+        <button class="plain square" id="sound" data-act="sound" aria-label="开启音效"></button>
+        <button class="plain square" data-act="help" aria-label="玩法与术语" title="玩法与术语"><i data-icon="help"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="guidebar" class="guidebar" aria-label="个性化学习引导"></section>
+    <section class="journey" aria-label="训练关卡">
+      <div class="caption"><i data-icon="flag"></i>Bittensor 六关实战营</div>
+      <div id="steps"></div>
+    </section>
+    <section class="game">
+      <div class="console">
+        <div class="world" id="world">
+          <canvas id="sea" width="360" height="204" aria-label="小橘、薄荷和葡萄三个矿工岛，经由线路向验证灯塔交付结果。"></canvas>
+          <span class="location" id="location"></span>
+          <button class="replay" data-act="replay"><i data-icon="undo"></i>重置本关</button>
+          <button class="lighthouse" data-act="help" aria-label="认识验证者">验证者</button>
+          <div id="nameplates"></div>
+        </div>
+        <div class="telemetry">
+          <div class="readline"><strong id="meter-title"></strong><button class="plain link" data-act="math">怎么算的 <i data-icon="info"></i></button></div>
+          <div id="meters"></div>
+          <div id="evidence"></div>
+        </div>
+      </div>
+      <article id="mission" class="panel" aria-live="polite"></article>
+    </section>
+    <footer><span><i data-icon="shield"></i>离线教学模拟 · 无需钱包 · 无真实资金或代币承诺</span><button data-act="sources" class="plain">协议依据与合规边界 <i data-icon="external"></i></button></footer>
+  </main>
+  <dialog id="popup" aria-labelledby="dialog-title"><div class="modal-top"><h2 id="dialog-title"></h2><button class="plain square" data-act="close" aria-label="关闭"><i data-icon="close"></i></button></div><div id="inside"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script>// Pure deterministic teaching rules. Zero DOM, network, wallet, or opaque rewards.
+const Isle = (() => {
+  const names = ['小橘', '薄荷', '葡萄'];
+  const roles = ['矿工', '验证者', '共识观察员', '经济分析师', '节点运维', '独立矿工'];
+  const levels = ['限时交付', '识破背题', '共识实验', '四本账单', '席位与快照', '陌生子网'];
+  const skills = ['交付', '泛化', '共识', '四账', '运维', '迁移'];
+  const modes = [
+    { name: '闪电', hit: 6, ms: 120, cost: 2 },
+    { name: '均衡', hit: 9, ms: 420, cost: 4 },
+    { name: '深思', hit: 10, ms: 760, cost: 6 }
+  ];
+
+  const sum = xs => xs.reduce((a, b) => a + b, 0);
+  const normalize = xs => {
+    const total = sum(xs);
+    return xs.map(x => (total ? x / total : 0));
+  };
+  const best = xs => xs.indexOf(Math.max(...xs));
+
+  // Stage 1: Deadline reversal (500ms / 800ms / 300ms).
+  function deliver(index, limit = 500) {
+    if (!modes[index]) throw new Error('无效的模型索引');
+    const cards = [modes[index], { name: '薄荷', hit: 8, ms: 390 }, { name: '葡萄', hit: 7, ms: 240 }];
+    const scores = cards.map(c => (c.ms <= limit ? c.hit : 0));
+    const total = sum(scores);
+    return { cards, scores, total, shares: normalize(scores) };
+  }
+
+  // Stage 2: Out-of-sample probing + protecting equivalent valid implementations (2*n vs n+n).
+  function probe(x) {
+    if (!Number.isInteger(x) || x < 1 || x > 99) throw new Error('请出 1 到 99 之间的整数题');
+    const inputs = [...new Set([2, 4, 6, x])];
+    const answers = inputs.map(n => [2 * n, [2, 4, 6].includes(n) ? 2 * n : 0, n + n]);
+    const passed = names.map((_, i) => answers.every((row, k) => row[i] === inputs[k] * 2));
+    const scores = [400, 100, 300].map((ms, i) => (passed[i] ? (500 - ms) / 100 : 0));
+    return { inputs, answers, passed, scores, shares: normalize(scores), isNovel: inputs.length > 3 };
+  }
+
+  // Stage 3: Simplified miner-side Yuma consensus clipping (kappa = 0.5).
+  function yuma(rows, stake, kappa = 0.5) {
+    if (
+      !rows.length ||
+      !rows[0].length ||
+      stake.length !== rows.length ||
+      rows.some(row => row.length !== rows[0].length) ||
+      !(kappa > 0 && kappa <= 1) ||
+      [...rows.flat(), ...stake].some(x => !Number.isFinite(x) || x < 0) ||
+      !sum(stake)
+    ) {
+      throw new Error('检查权重矩阵、权益和共识阈值');
+    }
+    const s = normalize(stake);
+    const w = rows.map(normalize);
+    const caps = w[0].map((_, j) => {
+      const order = s.map((_, i) => i).sort((a, b) => w[b][j] - w[a][j]);
+      let support = 0;
+      for (const i of order) {
+        support += s[i];
+        if (support + 1e-12 >= kappa) return w[i][j];
+      }
+      return 0;
+    });
+    const clipped = w.map(r => r.map((n, j) => Math.min(n, caps[j])));
+    const aggregate = m => w[0].map((_, j) => sum(m.map((r, i) => r[j] * s[i])));
+    const raw = aggregate(w);
+    const rank = aggregate(clipped);
+    return { s, w, caps, clipped, raw, rank, shares: normalize(rank) };
+  }
+
+  function vote(percent) {
+    if (!Number.isFinite(percent) || percent <= 0 || percent >= 100) {
+      throw new Error('权益百分比须在 1 到 99 之间');
+    }
+    const left = 100 - percent;
+    const a = Math.round((left * 7) / 13);
+    return yuma(
+      [
+        [60, 10, 30],
+        [50, 20, 30],
+        [0, 100, 0]
+      ],
+      [a, left - a, percent]
+    );
+  }
+
+  // Single-column Yuma cap helper (used in Co-op Round 3 to prove why one column cannot yield final share).
+  function columnCap(colWeights, stake, kappa = 0.5) {
+    if (!colWeights.length || colWeights.length !== stake.length || !sum(stake)) {
+      throw new Error('单列权重与权益长度不匹配');
+    }
+    const s = normalize(stake);
+    const order = s.map((_, i) => i).sort((a, b) => colWeights[b] - colWeights[a]);
+    let support = 0;
+    let cap = 0;
+    for (const i of order) {
+      support += s[i];
+      if (support + 1e-12 >= kappa) {
+        cap = colWeights[i];
+        break;
+      }
+    }
+    const clipped = colWeights.map(v => Math.min(v, cap));
+    const weightedSum = sum(clipped.map((v, i) => v * s[i]));
+    return { s, cap, clipped, weightedSum, missingForFinalShare: true };
+  }
+
+  // Stage 4: Four Ledgers separation & business P&L stress test.
+  function ledgers({
+    mineScore = 9,
+    rivals = [8, 7],
+    poolAlpha = 1000,
+    minerPct = 41,
+    customerPay = 100,
+    serviceRev = 600,
+    computeCost = 360,
+    reworkCost = 120,
+    supportCost = 80
+  } = {}) {
+    const scores = [mineScore, ...rivals];
+    const totalScore = sum(scores);
+    const minerShare = totalScore > 0 ? mineScore / totalScore : 0;
+    const minerBucketAlpha = (poolAlpha * minerPct) / 100;
+    const earnedAlpha = minerBucketAlpha * minerShare;
+    const serviceMargin = serviceRev - computeCost - reworkCost - supportCost;
+    return {
+      scores,
+      totalScore,
+      minerShare,
+      poolAlpha,
+      minerPct,
+      minerBucketAlpha,
+      earnedAlpha,
+      customerPay,
+      cashFromCustomer: null, // Unknown without explicit revenue-share contract
+      taoEquivalent: null, // Unknown without pool reserves, slippage, and fees
+      serviceRev,
+      computeCost,
+      reworkCost,
+      supportCost,
+      serviceMargin
+    };
+  }
+
+  // Stage 5A: Restricted immunity boundary exercise (SN21 historical params: 256/256, 10,800 blocks).
+  function vacate(candidates, immunity) {
+    const eligible = candidates.filter(c => c.age >= immunity);
+    if (!eligible.length) throw new Error('这个例子需要符合条件的候选节点');
+    return eligible.reduce((a, b) => (a.score < b.score ? a : b)).id;
+  }
+
+  // Stage 5B: Fictional classroom metagraph + service log diagnosis (NetUID 88, Block 12,000).
+  const snapshotCases = [
+    {
+      id: 0,
+      uid: 7,
+      name: '小橘 · UID 7',
+      prevShare: 0,
+      reqs: 0,
+      valid: 0,
+      log: '暂未观察到请求',
+      cause: 'reachability',
+      action: '先查可达性、注册状态与版本，不能直接断定模型差'
+    },
+    {
+      id: 1,
+      uid: 12,
+      name: '薄荷 · UID 12',
+      prevShare: 0,
+      reqs: 30,
+      valid: 0,
+      log: '30 次缺必填字段',
+      cause: 'schema',
+      action: '先修响应协议字段与格式，而非盲目加显卡'
+    },
+    {
+      id: 2,
+      uid: 41,
+      name: '葡萄 · UID 41',
+      prevShare: 0,
+      reqs: 30,
+      valid: 30,
+      log: '本轮权重尚未更新',
+      cause: 'lag',
+      action: '先查结算周期(Tempo/Epoch)、上轮日志与竞争相对分'
+    }
+  ];
+
+  // Deterministic PRNG (Numerical Recipes LCG, matches verify.py exactly).
+  function rng(seed) {
+    let x = seed >>> 0;
+    return n => {
+      x = (Math.imul(1664525, x) + 1013904223) >>> 0;
+      return Math.floor((x / 4294967296) * n);
+    };
+  }
+
+  function shuffle(arr, draw) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = draw(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // Stage 6: Transfer contract supporting BOTH higher-is-better AND lower-is-better (CRPS/error) tasks.
+  function contract(seed) {
+    const draw = rng(seed);
+    const lowerMode = draw(3) === 0;
+    const task = lowerMode
+      ? ['概率预测 · 误差越低越好', '延迟偏差 · 误差越低越好'][draw(2)]
+      : ['翻译校对 · 答对越多越好', '图像标注 · 答对越多越好', '语音转写 · 答对越多越好', '内容检索 · 答对越多越好'][draw(4)];
+    const ms = 350 + 50 * draw(9);
+    const cost = 3 + draw(6);
+    const kind = draw(3);
+
+    let opts;
+    if (lowerMode) {
+      opts = [
+        { metric: 4, hit: 4, ms: ms - 130, cost: cost - 2 },
+        { metric: 2, hit: 2, ms: ms + (kind === 0 ? 50 : -40), cost: cost - 1 },
+        { metric: 1, hit: 1, ms: ms + (kind === 1 ? 80 : -10), cost: cost + (kind === 0 ? 1 : kind === 1 ? -1 : 0) }
+      ];
+    } else {
+      opts = [
+        { metric: 7, hit: 7, ms: ms - 130, cost: cost - 2 },
+        { metric: 9, hit: 9, ms: ms + (kind === 0 ? 50 : -40), cost: cost - 1 },
+        { metric: 10, hit: 10, ms: ms + (kind === 1 ? 80 : -10), cost: cost + (kind === 0 ? 1 : kind === 1 ? -1 : 0) }
+      ];
+    }
+    shuffle(opts, draw);
+
+    const feasible = opts.map(c => c.ms <= ms && c.cost <= cost);
+    let winner = -1;
+    opts.forEach((c, i) => {
+      if (!feasible[i]) return;
+      if (winner === -1) winner = i;
+      else if (lowerMode ? c.metric < opts[winner].metric : c.metric > opts[winner].metric) winner = i;
+    });
+
+    const scores = opts.map((c, i) => (feasible[i] ? (lowerMode ? 11 - c.metric : c.metric) : 0));
+    return {
+      task,
+      dir: lowerMode ? 'lower' : 'higher',
+      ms,
+      cost,
+      opts,
+      feasible,
+      scores,
+      winner
+    };
+  }
+
+  // Loadout Modification Race (改造赛 — matches verify.py bit-for-bit).
+  const mods = [
+    { name: '量化', hit: -1, ms: -180, cost: -1 },
+    { name: '二次复核', hit: 2, ms: 170, cost: 2 },
+    { name: '批处理', hit: 0, ms: 100, cost: -2 },
+    { name: '并行计算', hit: 0, ms: -180, cost: 2 }
+  ];
+
+  function build(index, parts) {
+    const cards = Array.from(new Set(parts));
+    if (cards.length > 2 || cards.some(i => !mods[i]) || !modes[index]) {
+      throw new Error('这个组合不可用');
+    }
+    const b = { name: modes[index].name, hit: modes[index].hit, ms: modes[index].ms, cost: 2 + index * 2 };
+    for (const j of cards) {
+      for (const k of ['hit', 'ms', 'cost']) b[k] += mods[j][k];
+    }
+    return { ...b, hit: Math.min(b.hit, 10), cost: Math.max(1, b.cost), ms: Math.max(60, b.ms) };
+  }
+
+  function fits(b, goal) {
+    return b.hit >= goal.hit && b.ms <= goal.ms && b.cost <= goal.cost;
+  }
+
+  function voyage(seed) {
+    const draw = rng(seed);
+    const combos = [[]];
+    mods.forEach((_, i) => {
+      combos.push([i]);
+      for (let j = 0; j < i; j++) combos.push([j, i]);
+    });
+    const fleet = modes.flatMap((_, i) => combos.map(parts => ({ ...build(i, parts), i, parts })));
+    const goals = [];
+    for (const hit of [7, 8, 9, 10]) {
+      for (const ms of [210, 300, 360, 400, 450, 520, 590, 620, 710, 780]) {
+        for (const cost of [2, 3, 4, 5, 6, 7, 8]) {
+          const goal = { hit, ms, cost };
+          const wins = fleet.filter(b => fits(b, goal));
+          if (wins.length >= 2 && !wins.some(b => !b.parts.length)) goals.push({ ...goal, wins });
+        }
+      }
+    }
+    return goals[draw(goals.length)];
+  }
+
+  // Personalized Onboarding & Routing Engine (Doc 02).
+  function recommendPlan({
+    goal = 'explore',
+    backgrounds = [],
+    minutes = 10,
+    analogy = 'subtitle',
+    calib500 = null,
+    calib800 = null
+  } = {}) {
+    const bg = new Set(backgrounds);
+    const calibPass = calib500 === 'b' && calib800 === 'a';
+    const calibPartial = calib500 === 'b' || calib800 === 'a';
+    const diagnosedLevel = calib500 === null ? '未观察（可随时校准）' : calibPass ? '已能按约束推理' : calibPartial ? '已抓单维约束，需补反例' : '直觉优先，建议先看示范';
+
+    let archetypeId = 'novice';
+    if (goal === 'miner' || (bg.has('coder') && !bg.has('ml_eng') && goal !== 'economics' && goal !== 'community')) {
+      archetypeId = 'backend';
+    } else if (goal === 'validate' || bg.has('ml_eng')) {
+      archetypeId = 'researcher';
+    } else if (goal === 'economics' || (bg.has('web3') && !bg.has('coder'))) {
+      archetypeId = 'web3';
+    } else if (goal === 'product' || bg.has('ops_biz')) {
+      archetypeId = 'pm';
+    } else if (goal === 'community' || bg.has('community')) {
+      archetypeId = 'organizer';
+    } else {
+      archetypeId = 'novice';
+    }
+
+    const plans = {
+      novice: {
+        archetypeName: '零基础探索者',
+        startStage: calibPass ? 1 : 0,
+        startTab: 'home',
+        recommendedTrack: 5,
+        reason: calibPass
+          ? '你刚才已准确完成 500ms 与 800ms 的反转判断，可直接进入「第 2 关 · 识破背题」，体验验证者视角。'
+          : '先用熟悉的直播字幕场景跑完 1 次 3 分钟决策，不背术语，直接看清谁交付、谁验收、为什么会零分。',
+        skipSuggestions: calibPass ? ['可跳过第 1 关基础示范', '暂不展开矩阵公式与设备配置'] : ['暂不展开钱包、代币公式与硬件参数'],
+        altRoute: '也可随时打开「生态图鉴」按白话术语卡自查，或切到「四本账单」先看奖励逻辑。',
+        takeaway: '一份能用自己的话讲清 Miner / Validator / Subnet 职责的判断记录。',
+        nextCheck: '把时限改为 800 ms 或换成图片任务，看你能否独立说明为何最优模型改变。'
+      },
+      backend: {
+        archetypeName: '矿工工程实践者',
+        startStage: calibPass ? 4 : 0,
+        startTab: 'home',
+        recommendedTrack: 0,
+        reason: calibPass
+          ? '你已掌握约束选型，直接从「第 5 关 · 席位与快照」排查三个同为零分的节点，区分可达性、协议字段与结算滞后。'
+          : '把验证者理解为独立验收服务，从一次「响应成功却零分」的限时交付切入，再进入快照排错与代码工坊。',
+        skipSuggestions: ['跳过基础 API 与毫秒换算讲解', '可直接进入代码工坊导出 Python 本地测试'],
+        altRoute: '可在「实战工坊 → 改造赛」挑战 78109 号航线的最低成本与最低延迟帕累托前沿。',
+        takeaway: '一份可复现的零分故障排查树与通过 15 个样本的本地 miner.py。',
+        nextCheck: '面对本轮请求 30/30 全过但上轮份额为 0 的快照，能否先查结算周期而非盲换显卡。'
+      },
+      researcher: {
+        archetypeName: '验证与模型评测者',
+        startStage: 1,
+        startTab: 'home',
+        recommendedTrack: 1,
+        reason: '你熟悉验证集与泛化，直接坐上「第 2 关 · 识破背题」验证席：用留出样本抓出查表机器人，同时保护等价正确实现。',
+        skipSuggestions: ['可跳过基础准确率科普', '第 6 关将重点提供 CRPS 误差反向题'],
+        altRoute: '进阶可进入「第 3 关 · 共识实验」检验少数抬分与多数权益偏袒，或试玩合作沙盘《失约的字幕》。',
+        takeaway: '一套包含正例、反例与等价合法变体的最小评测集设计。',
+        nextCheck: '当评分方向从「高分优先」反转为「误差越低越好」时，能否避免旧习惯误判。'
+      },
+      web3: {
+        archetypeName: '网络经济观察者',
+        startStage: 3,
+        startTab: 'home',
+        recommendedTrack: 2,
+        reason: '你已熟悉链上概念，优先进入「第 4 关 · 四本账单」，拆清学习星、任务分、协议 Alpha 分配与客户商业收入的四条边界。',
+        skipSuggestions: ['跳过钱包与地址基础术语', '专注单位区分（Alpha ≠ TAO ≠ 现金）与盈亏压力测试'],
+        altRoute: '随后进入「第 3 关 · 共识实验」观察 35% vs 55% 有效权益下的 Yuma 裁剪边界。',
+        takeaway: '一张单位准确、明确标注「未知项」与亏损情景的四本账核算表。',
+        nextCheck: '当对手进步且算力成本翻倍时，独立指出为何协议份额下降、商业账可能转亏。'
+      },
+      pm: {
+        archetypeName: '产品与子网机制设计者',
+        startStage: 0,
+        startTab: calibPass ? 'workshop' : 'home',
+        recommendedTrack: 3,
+        reason: calibPass
+          ? '推荐直接进入「实战工坊 → 合作沙盘《失约的字幕》」，体验「分数更高却引发客户投诉」的规则盲点修复。'
+          : '先通过 3 分钟字幕交付理解规则如何塑造供给行为，再体验合作沙盘与机制漏洞审阅。',
+        skipSuggestions: ['无需 GPU 或编程环境，跳过底层代码配置'],
+        altRoute: '可进入「生态图鉴」对照 Chutes / Synth / Affine 三个真实子网的商业与评分差异。',
+        takeaway: '一页可被同伴攻击测试的子网验收规范与误伤保护清单。',
+        nextCheck: '若有人用极低成本钻规则空子拿高分，能否提出最小规则修复且不误杀正常答案。'
+      },
+      organizer: {
+        archetypeName: '社区导师与生态共建者',
+        startStage: calibPass ? 1 : 0,
+        startTab: 'home',
+        recommendedTrack: 5,
+        reason: '先快速体验主线核心反转，再使用「实战工坊 → 共创挑战」把一个常见误解做成不泄底的 3 分钟挑战卡。',
+        skipSuggestions: ['无需购买节点或硬件，专注引导话术、证据复核与非泄底分享'],
+        altRoute: '可在「实战工坊 → 合作沙盘」直接演练 25 分钟线下/线上三人工作坊流程。',
+        takeaway: '一张可被另一位新人离线载入、独立复现的「错题变关卡」挑战卡。',
+        nextCheck: '另一位新人仅凭你的挑战卡，能否在无原作者提示下独立解出并说明理由。'
+      }
+    };
+
+    const chosen = plans[archetypeId];
+    const paceNote =
+      minutes <= 3
+        ? '3 分钟微体验：只专注完成 1 次反转决策并带走 1 句判断。'
+        : minutes <= 10
+        ? '10 分钟实验：完成核心关卡 + 对比 1 组反例条件。'
+        : minutes <= 25
+        ? '25 分钟实战：主线通关 + 改造赛或合作沙盘，产出一份可复核作品。'
+        : '分天进阶：按 1 / 3 / 7 天间隔换题复习，沉淀专长作品集。';
+
+    return {
+      archetypeId,
+      ...chosen,
+      goal,
+      backgrounds: [...bg],
+      minutes,
+      analogy,
+      paceNote,
+      diagnosedLevel,
+      calibPass
+    };
+  }
+
+  // Co-op Scenario Engine: 《失约的字幕》 (Doc 05 Section 6).
+  function coopRound1(limitMs = 500, limitCost = 5) {
+    const plans = [
+      { id: 0, name: '海鸥', hit: 10, ms: 560, cost: 5 },
+      { id: 1, name: '灯塔', hit: 9, ms: 440, cost: 4 },
+      { id: 2, name: '风铃', hit: 8, ms: 250, cost: 2 }
+    ];
+    const valid = plans.map(p => p.ms <= limitMs && p.cost <= limitCost);
+    let winner = -1;
+    plans.forEach((p, i) => {
+      if (!valid[i]) return;
+      if (winner === -1) winner = i;
+      else if (p.hit > plans[winner].hit || (p.hit === plans[winner].hit && p.cost < plans[winner].cost)) winner = i;
+    });
+    return { plans, valid, winner };
+  }
+
+  // UGC Challenge Card Validator & Offline Base64URL Codec ("错题变关卡").
+  function validateChallenge(card) {
+    if (!card || typeof card !== 'object') throw new Error('挑战卡格式无效');
+    const title = String(card.title || '').trim();
+    const task = String(card.task || '').trim();
+    const dir = card.dir === 'lower' ? 'lower' : 'higher';
+    const limitMs = Number(card.limitMs);
+    const limitCost = Number(card.limitCost);
+    if (!title || title.length > 40) throw new Error('标题需在 1–40 字以内');
+    if (!task || task.length > 80) throw new Error('任务规则需在 1–80 字以内');
+    if (!Number.isInteger(limitMs) || limitMs < 50 || limitMs > 5000) throw new Error('时限须为 50–5000 ms 整数');
+    if (!Number.isInteger(limitCost) || limitCost < 1 || limitCost > 100) throw new Error('预算须为 1–100 整数');
+    if (!Array.isArray(card.opts) || card.opts.length !== 3) throw new Error('须提供 3 个候选方案');
+
+    const opts = card.opts.map((o, idx) => {
+      const name = String(o?.name || names[idx]).trim().slice(0, 12);
+      const metric = Number(o?.metric);
+      const ms = Number(o?.ms);
+      const cost = Number(o?.cost);
+      if (!Number.isFinite(metric) || metric < 0 || metric > 1000) throw new Error(`方案 ${idx + 1} 指标无效`);
+      if (!Number.isInteger(ms) || ms < 10 || ms > 10000) throw new Error(`方案 ${idx + 1} 耗时无效`);
+      if (!Number.isInteger(cost) || cost < 1 || cost > 200) throw new Error(`方案 ${idx + 1} 成本无效`);
+      return { name, metric, ms, cost };
+    });
+
+    const feasible = opts.map(o => o.ms <= limitMs && o.cost <= limitCost);
+    const viableIdx = feasible.map((ok, i) => (ok ? i : -1)).filter(i => i >= 0);
+    if (!viableIdx.length) throw new Error('至少需要 1 个满足时限与预算的方案');
+    if (viableIdx.length === 3 && opts.every(o => o.metric === opts[0].metric)) {
+      throw new Error('三个方案表现完全相同，无法区分优劣');
+    }
+    const sorted = [...viableIdx].sort((a, b) =>
+      dir === 'lower' ? opts[a].metric - opts[b].metric : opts[b].metric - opts[a].metric
+    );
+    if (sorted.length >= 2 && opts[sorted[0]].metric === opts[sorted[1]].metric) {
+      throw new Error('合格方案出现并列最优，请调整指标确保唯一最优解');
+    }
+    if (viableIdx.length === 3) {
+      throw new Error('请至少设置 1 个超限陷阱方案，才能检验同伴是否读懂硬约束');
+    }
+
+    return {
+      v: 1,
+      title,
+      task,
+      dir,
+      limitMs,
+      limitCost,
+      flawNote: String(card.flawNote || '').trim().slice(0, 140),
+      evidence: String(card.evidence || '').trim().slice(0, 140),
+      opts,
+      feasible,
+      winner: sorted[0]
+    };
+  }
+
+  function checksum(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36).padStart(7, '0').slice(0, 7);
+  }
+
+  function utf8ToB64(str) {
+    if (typeof Buffer !== 'undefined') return Buffer.from(str, 'utf8').toString('base64url');
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach(b => (bin += String.fromCharCode(b)));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function b64ToUtf8(b64) {
+    if (typeof Buffer !== 'undefined') return Buffer.from(b64, 'base64url').toString('utf8');
+    const pad = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+    const bin = atob(pad);
+    const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeChallenge(rawCard) {
+    const clean = validateChallenge(rawCard);
+    const payload = JSON.stringify({
+      v: 1,
+      t: clean.title,
+      k: clean.task,
+      d: clean.dir === 'lower' ? 'l' : 'h',
+      m: clean.limitMs,
+      c: clean.limitCost,
+      f: clean.flawNote,
+      e: clean.evidence,
+      o: clean.opts.map(x => [x.name, x.metric, x.ms, x.cost])
+    });
+    const encoded = utf8ToB64(payload);
+    return `MI1-${checksum(encoded)}-${encoded}`;
+  }
+
+  function decodeChallenge(code) {
+    const trimmed = String(code || '').trim();
+    const match = /^MI1-([0-9a-z]{7})-([A-Za-z0-9_-]+)$/.exec(trimmed);
+    if (!match) throw new Error('挑战码格式无效（需以 MI1- 开头）');
+    const [, sig, encoded] = match;
+    if (checksum(encoded) !== sig) throw new Error('挑战码校验失败，可能复制不完整或已被修改');
+    const obj = JSON.parse(b64ToUtf8(encoded));
+    if (obj.v !== 1 || !Array.isArray(obj.o)) throw new Error('不支持的挑战码版本');
+    return validateChallenge({
+      title: obj.t,
+      task: obj.k,
+      dir: obj.d === 'l' ? 'lower' : 'higher',
+      limitMs: obj.m,
+      limitCost: obj.c,
+      flawNote: obj.f,
+      evidence: obj.e,
+      opts: obj.o.map(([name, metric, ms, cost]) => ({ name, metric, ms, cost }))
+    });
+  }
+
+  function evaluateChallenge(card, pickIdx) {
+    const clean = validateChallenge(card);
+    if (!Number.isInteger(pickIdx) || pickIdx < 0 || pickIdx > 2) throw new Error('请选择一个方案');
+    const picked = clean.opts[pickIdx];
+    const ok = pickIdx === clean.winner;
+    let feedback = '';
+    if (ok) {
+      feedback = `判断准确！「${picked.name}」在 ${clean.limitMs} ms 与 ${clean.limitCost} 点预算内取得最优${clean.dir === 'lower' ? '（误差最低）' : '（得分最高）'}。`;
+    } else if (picked.ms > clean.limitMs) {
+      feedback = `「${picked.name}」耗时 ${picked.ms} ms，超出 ${clean.limitMs} ms 时限，整批作废。`;
+    } else if (picked.cost > clean.limitCost) {
+      feedback = `「${picked.name}」成本 ${picked.cost} 点，超出 ${clean.limitCost} 点预算，无法交付。`;
+    } else {
+      feedback = `「${picked.name}」满足硬约束，但还有同样合格且${clean.dir === 'lower' ? '误差更低' : '得分更高'}的方案。`;
+    }
+    return { ok, feedback, winner: clean.winner, picked };
+  }
+
+  return {
+    names,
+    roles,
+    levels,
+    skills,
+    modes,
+    sum,
+    normalize,
+    best,
+    deliver,
+    probe,
+    yuma,
+    vote,
+    columnCap,
+    ledgers,
+    vacate,
+    snapshotCases,
+    rng,
+    shuffle,
+    contract,
+    mods,
+    build,
+    fits,
+    voyage,
+    recommendPlan,
+    coopRound1,
+    validateChallenge,
+    encodeChallenge,
+    decodeChallenge,
+    evaluateChallenge
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Isle;
+</script>
+  <script>// Structured curriculum, analogies, 24 tiered concepts, real subnets, co-op & growth data.
+const IsleData = (() => {
+  const analogies = {
+    subtitle: {
+      name: '直播字幕',
+      short: '直播字幕',
+      hook: '直播间半秒就翻页，上一页的字幕再准，下一页才到也来不及播。',
+      map: '矿工 = 做字幕转写的团队 · 验证者 = 核对错字与时延的质检员 · 子网 = 某类节目约定的交付规范',
+      limit: '类比边界：真实子网没有统一电视台定价，也未必逐条按单现结。'
+    },
+    delivery: {
+      name: '限时外卖',
+      short: '外卖配送',
+      hook: '菜做得再好吃，超过约定送达时间被拒收，这一单也拿不到有效分。',
+      map: '矿工 = 履约骑手与后厨 · 验证者 = 抽查时效与品质的质检员 · 子网 = 某品类的派单与验收规则',
+      limit: '类比边界：真实子网没有中心化平台统一发薪，协议奖励与顾客付款是两本账。'
+    },
+    exam: {
+      name: '阅卷考试',
+      short: '多考官阅卷',
+      hook: '出题方规定及格线和交卷时间，多位考官打分，但每位考官的权重并不一样。',
+      map: '矿工 = 答题者 · 验证者 = 独立阅卷考官 · Yuma = 限制个别极端高分的综合统分法',
+      limit: '类比边界：验证者并不总持有唯一标准答案，且多数权益偏袒时统分裁剪也有边界。'
+    },
+    ranked: {
+      name: '游戏排位',
+      short: '赛季排位',
+      hook: '你自己的操作水平没变，但同段位对手变强了，你的相对排名和份额就会下降。',
+      map: '矿工 = 参赛选手 · 验证者 = 裁判与赛后评分 · 周期结算 = 赛季结算与段位变化',
+      limit: '类比边界：子网奖励未必赢家通吃，且虚拟胜场绝不会自动变成真实代币。'
+    },
+    api: {
+      name: 'API 服务',
+      short: '后端 API',
+      hook: 'HTTP 200 只代表返回成功，不代表满足 SLA 时限、字段规范和相对评分排名。',
+      map: '矿工 = 推理/计算服务节点 · 验证者 = 独立拨测与基准评测端 · Metagraph = 链上状态快照',
+      limit: '类比边界：有的子网不靠实时 RPC 计分，而是批量评测提交的模型、权重或训练成果。'
+    }
+  };
+
+  const interviewGoals = [
+    { id: 'explain', label: '向朋友讲明白 Bittensor', hint: '零基础推荐' },
+    { id: 'miner', label: '知道我的模型/代码能做什么', hint: '矿工工程' },
+    { id: 'validate', label: '学会判断 AI 结果靠不靠谱', hint: '验证评测' },
+    { id: 'economics', label: '搞清奖励从哪来、值不值投入', hint: '经济与成本' },
+    { id: 'product', label: '我有产品想法，看能否用子网解', hint: '产品/机制' },
+    { id: 'community', label: '认识伙伴、共创内容或带新人', hint: '导师与社区' },
+    { id: 'explore', label: '还不确定，先带我体验一局', hint: '3 分钟试玩' }
+  ];
+
+  const interviewBackgrounds = [
+    { id: 'ai_user', label: '只用过聊天/生图 AI' },
+    { id: 'ops_biz', label: '做过业务、表格或产品' },
+    { id: 'coder', label: '写过代码、接过 API' },
+    { id: 'ml_eng', label: '训练或评测过 AI 模型' },
+    { id: 'web3', label: '接触过钱包、链或质押' },
+    { id: 'subnet_doc', label: '读过子网文档或跑过节点' },
+    { id: 'community', label: '组织过课程、社群或开源' }
+  ];
+
+  const personaPresets = [
+    { id: 'novice', name: '林同学 · 零基础手机党', goal: 'explain', backgrounds: ['ai_user'], minutes: 3, analogy: 'subtitle' },
+    { id: 'backend', name: '陈工程师 · 后端切入链', goal: 'miner', backgrounds: ['coder'], minutes: 25, analogy: 'api' },
+    { id: 'researcher', name: '方研究员 · AI 模型背景', goal: 'validate', backgrounds: ['ml_eng', 'coder'], minutes: 25, analogy: 'exam' },
+    { id: 'web3', name: '许同学 · 熟悉链关心回报', goal: 'economics', backgrounds: ['web3'], minutes: 10, analogy: 'ranked' },
+    { id: 'pm', name: '周产品 · 关注客户无 GPU', goal: 'product', backgrounds: ['ops_biz'], minutes: 15, analogy: 'delivery' },
+    { id: 'organizer', name: '韩组织者 · 社群带教共创', goal: 'community', backgrounds: ['community'], minutes: 10, analogy: 'subtitle' }
+  ];
+
+  // 24 core concept cards organized by priority tiers A–E (Doc 03).
+  const concepts = [
+    { tier: 'A', term: 'Bittensor', plain: '让不同团队按各自规则组织有用 AI 工作并按结果评价分配的网络。', check: '网络里只有一种任务吗？不，每个子网各自定义任务与评分。' },
+    { tier: 'A', term: 'Subnet 子网', plain: '一类具体 AI 工作加上一套竞争、验收与分配规则。', check: '两个子网可以用相反评分方向吗？可以，如正确率越高越好 vs 误差越低越好。' },
+    { tier: 'A', term: 'Miner 矿工', plain: '按子网规范交付结果、模型、数据或算力的参与者或程序。', check: '显卡越贵一定赢吗？不一定，不满足时限、格式或规则照样零分。' },
+    { tier: 'A', term: 'Validator 验证者', plain: '对矿工交付做独立抽测、评估并提交相对推荐权重的评测方。', check: '验证者一定是付费客户或出块节点吗？不一定，角色职责独立。' },
+    { tier: 'A', term: 'Incentive Mechanism 激励机制', plain: '规定「做什么得分、分数如何变成奖励」的整套规则。', check: '设计机制先问什么？先问「如果有人只想低成本拿高分，会钻什么空子？」' },
+    { tier: 'A', term: 'Score 任务分', plain: '某一把评测尺子量出的原始表现（如答对题数、误差值、延迟）。', check: '误差 2 和误差 5 哪个好？误差类指标越低越好，先看评分方向！' },
+
+    { tier: 'B', term: 'Weights 权重', plain: '一位验证者提交的、表达对各矿工相对推荐比例的向量。', check: '打 90 分就占 90% 份额吗？不是，权重是归一化后的相对推荐。' },
+    { tier: 'B', term: 'Stake Weight 有效权益', plain: '汇总多位验证者意见时决定单票影响力的权益口径。', check: '两票一定压过一票吗？不一定，按有效权益而非验证者人数。' },
+    { tier: 'B', term: 'Yuma Consensus 共识', plain: '按有效权益裁剪异常高分并汇总矿工权重的默认机制之一。', check: '多数权益一起偏袒时会怎样？裁剪上限会被撑开，防不住多数偏袒。' },
+    { tier: 'B', term: 'κ 共识阈值', plain: '保留某一档矿工权重所需的最低累计有效权益比例（示例中 κ=0.5）。', check: 'κ 是矿工及格率吗？不是，它是验证者有效权益的支持门槛。' },
+    { tier: 'B', term: 'Emission 发行分配', plain: '协议按链上规则产生并向子网及参与者分配的激励数量。', check: '发行量等于客户付费收入吗？不是，二者属于不同账本。' },
+    { tier: 'B', term: 'TAO / Alpha', plain: 'TAO(τ) 是网络原生单位；Alpha(α) 是各工作子网各自的代币单位。', check: '不同子网的 1 α 等值吗？不等值，不能直接相加或等同为 TAO。' },
+
+    { tier: 'C', term: 'Subtensor 底层链', plain: '记录注册、权益、权重状态并执行链上结算规则的底层区块链。', check: 'AI 推理都在链上跑吗？不，工作通常在链外，链上存状态与结算。' },
+    { tier: 'C', term: 'Block / Tempo / Epoch', plain: '链出块节拍、子网周期参数与一轮权重结算上下文。', check: '刚交付没见到奖励就失败了吗？未必，可能是本轮周期尚未更新。' },
+    { tier: 'C', term: 'NetUID / UID', plain: 'NetUID 是子网编号；UID 是你在该子网内可被替换的席位号。', check: '两子网的同号 UID 是同一人吗？不是，各子网独立分配席位。' },
+    { tier: 'C', term: 'Coldkey / Hotkey', plain: 'Coldkey 管核心资产与高权限；Hotkey 用于日常节点运行操作。', check: '求助或学习需要发密钥吗？绝对不要向任何人泄露助记词或私钥！' },
+    { tier: 'C', term: 'Metagraph 网络快照', plain: '某一区块时点上子网内全部节点、权重与状态的快照表。', check: '只看快照为 0 能定性原因吗？不能，需结合服务日志与结算周期。' },
+    { tier: 'C', term: 'Immunity / Pruning', plain: '新注册节点在保护期内避免被满员替换；到期后按淘汰分竞争席位。', check: '保护期保证赚钱吗？不保证！它只保护席位，不保底收益。' },
+
+    { tier: 'D', term: 'Incentive / Dividend', plain: '矿工侧激励桶与验证者/质押者侧分红桶的不同分配口径。', check: '同一节点兼任两职怎么看？必须把矿工所得与验证分红分开核账。' },
+    { tier: 'D', term: 'Staker / Take', plain: '向验证者委托权益的质押者，以及验证者按规则保留的分红比例。', check: 'Take 是客户订单抽成吗？不是，它只作用于协议验证分红。' },
+    { tier: 'D', term: 'Permit 验证许可', plain: '在特定权益与排名条件下获得有效提交权重资格的许可。', check: '有 UID 就一定能有效设权吗？不一定，须先满足许可条件。' },
+    { tier: 'D', term: 'API Token (词元)', plain: '大模型推理服务计费常用的文字处理计量单位。', check: '处理 1,000 个 API token 会赚 1,000 个代币吗？不会，纯属同名异义！' },
+
+    { tier: 'E', term: 'Bonds 验证者债券', plain: 'Yuma 中衡量验证者历史评估准确度与矿工绑定关系的跨期状态量。', check: '它是现实金融债券吗？不是，它用于计算跨周期的验证者分红。' },
+    { tier: 'E', term: 'Root / Beta (β)', plain: 'Root 是 NetUID 0；Root Reborn 中的 β 是某验证者篮子的份额计数。', check: 'β 是通用新币吗？不是，它是特定质押篮子的份额记账单位。' }
+  ];
+
+  // Three real Bittensor subnets breaking single-mode stereotypes (Doc 01 Section 6).
+  const realSubnets = [
+    {
+      name: 'Chutes · 推理与算力服务',
+      tag: '真实商业账单对比',
+      delivery: '托管模型推理或私有算力实例，按输入输出 API token 或用时对外计费。',
+      evalFocus: '区分「推理词元 (API token)」「客户账单」「算力成本」与「协议 Alpha 分配」。',
+      trap: '公开定价页只证明标价，不能直接推导矿工或网关的净利润。',
+      links: [
+        ['公开定价', 'https://chutes.ai/pricing'],
+        ['矿工仓库', 'https://github.com/chutesai/chutes-miner']
+      ]
+    },
+    {
+      name: 'Synth · 概率分布预测',
+      tag: '评分方向反转 (CRPS ↓)',
+      delivery: '矿工提交多条未来可能路径构成的概率分布，而非单一猜测点。',
+      evalFocus: '验证者等真实观测落定后使用 CRPS 等指标评估——误差越低越好！',
+      trap: '习惯「分数越大越好」的新手容易在误差类子网把最差模型当最优。',
+      links: [['任务说明', 'https://github.com/synthdataco/synth-subnet/blob/main/README.md']]
+    },
+    {
+      name: 'Affine · 持续演进合约',
+      tag: '版本核对防旧攻略',
+      delivery: '围绕训练数据、模型改进与自动化评测动态更新任务规范与门槛。',
+      evalFocus: '先核对当前生效版本、日期和公开证据，不盲信群聊截图或过时教程。',
+      trap: 'Bittensor 11 已移除旧通信组件，直接照搬旧模板会在线上直接失联。',
+      links: [
+        ['当前合约', 'https://affine.io/llms.txt'],
+        ['项目仓库', 'https://github.com/AffineFoundation/affine']
+      ]
+    }
+  ];
+
+  // 4-line system panorama (Doc 01 Section 2).
+  const systemLines = [
+    {
+      name: '产品线 · 真实需求',
+      flow: '需求方 → 应用/网关 → 具体任务 → 矿工交付 → 服务商整合 → 用户使用',
+      note: '并非每个子网都直接从付费订单开始，也存在纯评测或研究型子网。'
+    },
+    {
+      name: '评测线 · 质量信号',
+      flow: '子网团队定规则 → 验证者抽测打分 → 提交相对权重 → 网络周期结算 → 反馈迭代',
+      note: '工作多在链外执行，链上保存注册、权益、权重并按机制结算。'
+    },
+    {
+      name: '经济线 · 双轨独立',
+      flow: '轨1：协议发行 → 子网池 → 矿工/验证者/所有者桶 ｜ 轨2：客户付款 → 服务商收入 → 算力与返工成本',
+      note: '两条经济线只有在明确商业合约下才相连，不能混算成同一笔利润。'
+    },
+    {
+      name: '社区线 · 共创增长飞轮',
+      flow: '用户/学员遇坑 → 提炼可复现反例 → 同伴独立复核 → 变成新教学关卡 → 帮助下一位新人',
+      note: '矿工岛把每一次真实失败沉淀为社区共享资产，形成持续迭代的生态人才飞轮。'
+    }
+  ];
+
+  // 6 specialized career tracks (Doc 03 Section 5).
+  const tracks = [
+    {
+      name: '矿工工程与运维',
+      title: '把协议写进函数与排查树',
+      desc: '完成代码工坊并导出 Python 跑通 15 个样本；学会读懂网络快照与日志边界，区分交付失败、字段缺失与周期延迟。',
+      deliverable: '可复现故障排查记录 + 本地 miner.py',
+      action: 'lab',
+      target: 0
+    },
+    {
+      name: '验证与模型评测',
+      title: '抓背题漏洞，也保护合法变体',
+      desc: '设计公开样例之外的新测试，揪出查表机器人；同时加入等价正确实现与合法变体，统计漏判、误判和评测成本。',
+      deliverable: '含正例/反例/边界例的最小评测集',
+      action: 'jump',
+      target: 1
+    },
+    {
+      name: '网络与经济分析',
+      title: '用四本账做亏损压力测试',
+      desc: '严格拆清学习积分、任务分、子网 Alpha 桶份额与客户收支；在对手升级或返工增加时定量判断何时应停止投入。',
+      deliverable: '单位严谨的四本账与亏损边界分析表',
+      action: 'jump',
+      target: 3
+    },
+    {
+      name: '子网机制设计',
+      title: '测出激励边界并防低成本套利',
+      desc: '对比 35% 与 55% 有效权益的 Yuma 边界；在《失约的字幕》中修补规则盲点，让同伴红队找漏洞后再做回归验证。',
+      deliverable: '经红队攻击并修复的一页评分规范',
+      action: 'coop',
+      target: 2
+    },
+    {
+      name: '应用与产品商业',
+      title: '用客户验收倒推子网价值',
+      desc: '对照 Chutes/Synth 等真实案例，明确无补贴时客户愿为何结果买单、什么错误不可容忍以及中心化替代基线。',
+      deliverable: '客户验收条件、替代对照与付费假设',
+      action: 'atlas',
+      target: 0
+    },
+    {
+      name: '导师与社区共建',
+      title: '把踩过的坑变成下一人的第一课',
+      desc: '用「错题变关卡」把真实误解封装成不泄底挑战卡，让另一位新人无须你在场也能独立复现并讲清原理。',
+      deliverable: '经第三方独立复现的 UGC 挑战卡',
+      action: 'ugc',
+      target: 0
+    }
+  ];
+
+  // 7-layer reward architecture (Doc 06 Section 1).
+  const rewards = [
+    { level: 'L1 · 因果反馈', trigger: '每次决策后即时呈现', value: '立刻看见哪条硬约束改变了结果，答错不扣体力、不羞辱。' },
+    { level: 'L2 · 岛屿成长纪念', trigger: '首次掌握一项核心能力', value: '在像素群岛解锁小帆船、热气球、风车、浮标、码头、彩虹（重复刷关不注水）。' },
+    { level: 'L3 · 独立能力证据', trigger: '无提示换题答对并说明理由', value: '区分「首次独立通过」与「练习通过」，可导出 JSON 由独立脚本复算。' },
+    { level: 'L4 · 多目标精进纪录', trigger: '改造赛刷新最低成本或最快交付', value: '同航线帕累托多解并列展示，拒绝把所有路线压进单一内卷榜单。' },
+    { level: 'L5 · 共创与同伴认可', trigger: '错题卡被他人复现或纠错获采纳', value: '获得署名或匿名感谢、专题选择权与社区复核资格，不靠拉人头计分。' },
+    { level: 'L6 · 作品集与导师评审', trigger: '完成专长毕业作品', value: '沉淀可验证的技术/评测/机制作品集，换取公开透明的导师评审时段。' },
+    { level: 'L7 · 真实委托与协议认知', trigger: '有独立预算与验收的真实服务需求', value: '区分「合同制教育/评测服务报酬」与「真实网络协议分配」；本展示严守无资金模拟。' }
+  ];
+
+  // Preset UGC Community Challenges so learners/judges can immediately try peer cards!
+  const sampleChallenges = [
+    {
+      title: '误差反向陷阱 · 别选最大数',
+      task: '天气概率预测（CRPS 误差越低越好），限时 750 ms，预算 5 点',
+      dir: 'lower',
+      limitMs: 750,
+      limitCost: 5,
+      flawNote: '我一开始惯性选了数字最大的方案，后来才发现这一列是预测误差，越小越好！',
+      evidence: '先划掉超时的 780ms 方案，再在合格者里找误差最小的 3（而不是 4）。',
+      opts: [
+        { name: '极准慢机', metric: 1, ms: 780, cost: 4 },
+        { name: '稳健预报', metric: 3, ms: 700, cost: 4 },
+        { name: '快但粗略', metric: 4, ms: 610, cost: 2 }
+      ]
+    },
+    {
+      title: '预算卡死 · 贵模型出局',
+      task: '文档检索（正确题数越高越好），限时 700 ms，预算 4 点',
+      dir: 'higher',
+      limitMs: 700,
+      limitCost: 4,
+      flawNote: '只盯着 680 ms 没超时，忘了检查预算上限 4 点，把 5 点的 A 选成了冠军。',
+      evidence: 'A 超预算出局；B 与 C 都合格，比较答对题数 9 > 8，选 B。',
+      opts: [
+        { name: '高配甲', metric: 10, ms: 680, cost: 5 },
+        { name: '合算乙', metric: 9, ms: 690, cost: 4 },
+        { name: '极简丙', metric: 8, ms: 450, cost: 2 }
+      ]
+    }
+  ];
+
+  return {
+    analogies,
+    interviewGoals,
+    interviewBackgrounds,
+    personaPresets,
+    concepts,
+    realSubnets,
+    systemLines,
+    tracks,
+    rewards,
+    sampleChallenges
+  };
+})();
+if (typeof module !== 'undefined') module.exports = IsleData;
+</script>
+  <script>/* Original pixel artwork. One virtual pixel is one integer on a 360 × 204 stage. */
+const Archipelago = (() => {
+  const ink = '#183450';
+  const palettes = [
+    ['#ff9237', '#ffdf77', '#ce4c25', '#ffb645'],
+    ['#22c6ad', '#baffd3', '#137c80', '#59e1b5'],
+    ['#aa83f8', '#f9d7ff', '#6145ae', '#d1a2ff']
+  ];
+  let g;
+
+  function rect(x, y, w, h, c) {
+    g.fillStyle = c;
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  function disk(x, y, r, c) {
+    for (let j = -r; j <= r; j++) {
+      const w = Math.round(Math.sqrt(r * r - j * j));
+      rect(x - w, y + j, 2 * w + 1, 1, c);
+    }
+  }
+  function line(x, y, u, v, c, t = 1) {
+    const count = Math.max(1, Math.abs(x - u), Math.abs(y - v));
+    for (let i = 0; i <= count; i++) rect(x + ((u - x) * i) / count, y + ((v - y) * i) / count, t, t, c);
+  }
+  function diamond(x, y, w, h, c) {
+    for (let j = -h; j <= h; j++) {
+      const r = Math.round(w * (1 - Math.abs(j) / (h + 1)));
+      rect(x - r, y + j, 2 * r + 1, 1, c);
+    }
+  }
+  function box(x, y, w, h, k, c) {
+    rect(x + k, y, w - 2 * k, h, c);
+    rect(x, y + k, w, h - 2 * k, c);
+    for (let i = 1; i < k; i++) rect(x + i, y + k - i, w - 2 * i, h - 2 * (k - i), c);
+  }
+  function bot(x, y, i, blink = false, pose = 0) {
+    const [shell, glow, shade, light] = palettes[i];
+    const r = (u, v, w, h, c) => rect(x + u, y + v, w, h, c);
+    r(-9, -4, 7, 5, ink);
+    r(2, -4, 7, 5, ink);
+    r(-8, -2, 5, 1, light);
+    r(3, -2, 5, 1, light);
+    box(x - 9, y - 14, 18, 12, 2, ink);
+    box(x - 7, y - 13, 14, 9, 2, shell);
+    r(-6, -6, 12, 2, shade);
+    r(-4, -10, 8, 4, ink);
+    r(-2, -9, 4, 2, glow);
+    for (const s of [-1, 1]) {
+      const d = s === 1 ? pose : 0;
+      box(x + (s === 1 ? 9 : -14), y - 12 - d, 5, 9, 1, ink);
+      r(s === 1 ? 10 : -13, -11 - d, 3, 5, light);
+      r(s === 1 ? 10 : -13, -8 - d, 3, 2, shade);
+    }
+    r(-1, -32, 2, 6, ink);
+    box(x - 3, y - 36, 6, 6, 1, ink);
+    r(-2, -35, 4, 4, shell);
+    r(-2, -35, 2, 2, '#fff4a7');
+    box(x - 16, y - 24, 32, 10, 2, ink);
+    r(-15, -22, 30, 6, shade);
+    box(x - 13, y - 29, 26, 19, 4, ink);
+    box(x - 11, y - 27, 22, 15, 3, shell);
+    r(-8, -27, 15, 2, glow);
+    r(-10, -25, 4, 2, light);
+    r(-8, -14, 17, 2, shade);
+    box(x - 10, y - 24, 20, 11, 3, ink);
+    r(-7, -23, 14, 1, '#345671');
+    for (const s of [-5, 3]) {
+      r(s, -21 + (blink ? 3 : 0), 3, blink ? 1 : 5, '#88ffff');
+      if (!blink) r(s, -21, 3, 2, '#f4ffff');
+    }
+    r(-9, -16, 3, 1, '#f2a38f');
+    r(6, -16, 3, 1, '#f2a38f');
+  }
+  function portrait(i) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 36;
+    cvs.height = 38;
+    const prev = g;
+    g = cvs.getContext('2d');
+    bot(18, 37, i);
+    g = prev;
+    return cvs.toDataURL();
+  }
+  function cloud(x, y, s = 1) {
+    const r = (u, v, w, h, c) => rect(x + u * s, y + v * s, w * s, h * s, c);
+    const snow = '#fffff1',
+      edge = '#dcf6fc';
+    r(-24, -2, 47, 4, edge);
+    r(-20, -5, 39, 6, snow);
+    r(-15, -9, 29, 6, snow);
+    r(-10, -13, 17, 5, snow);
+    r(-7, -15, 10, 2, snow);
+    r(13, -6, 5, 3, snow);
+    r(19, -3, 7, 3, snow);
+    r(-18, 1, 24, 2, edge);
+    r(-30, 2, 4, 1, snow);
+    r(29, -1, 5, 1, snow);
+  }
+  function tree(x, y, s, c = 0) {
+    const shades = [
+      ['#206b71', '#27a370', '#91da65'],
+      ['#177485', '#22b497', '#71e3ae'],
+      ['#996152', '#e78749', '#ffd361']
+    ][c];
+    rect(x - 1, y - 8, 3, 9, '#694b46');
+    for (let n = 0; n < 3; n++) {
+      const r = s - n;
+      for (let k = 0; k < r * 1.5; k++) {
+        const w = Math.floor(k / 1.52);
+        rect(x - w, y - 4 - s * 1.5 - n * s * 0.68 + k, w * 2 + 1, 2, shades[0]);
+        rect(x - w, y - 5 - s * 1.5 - n * s * 0.68 + k, w + 1, 2, shades[1]);
+        rect(x - w, y - 5 - s * 1.5 - n * s * 0.68 + k, Math.max(1, w * 0.4), 1, shades[2]);
+      }
+    }
+  }
+  function island(x, y, w, seed) {
+    const random = Isle.rng(seed);
+    for (let j = 0; j < 8; j++) {
+      const size = w - 5 * j;
+      rect(x - size - 2, y + 18 + j, size * 2 + 6, 1, '#1c9dac');
+    }
+    for (let j = 0; j < 26; j++) {
+      const width = random(15) + 2;
+      rect(x + random(2 * w) - w - 5, y + 14 + random(14), width, 1, j % 3 ? '#80e7e3' : '#e2fef6');
+    }
+    for (let k = -w; k <= w; k += 4) {
+      const a = 1 - Math.abs(k) / w;
+      const t = y + Math.round(6 * a),
+        h = Math.round(7 + 6 * a) + random(4);
+      rect(x + k, t, 5, h + 2, '#175a75');
+      rect(x + k, t + 1, 4, h - 1, ['#975e4d', '#97654d', '#794c45', '#ba7956'][random(4)]);
+      rect(x + k, t + 3, 2, h - 5, '#ce8f5a');
+      rect(x + k, t + h - 2, 3, 2, '#379e9a');
+      if (random(3) === 0) rect(x + k - 1, t + 5, 2, random(4) + 2, '#2c9d72');
+    }
+    for (let j = -9; j <= 11; j++) {
+      const v = Math.round(w * (1 - Math.pow((j - 1) / 12, 2)));
+      rect(x - v, y + j, v * 2 + 1, 1, j > 8 ? '#277353' : j > 6 ? '#4cb65c' : j > 3 ? '#9bd954' : '#bce675');
+    }
+    for (let k = 0; k < 60; k++) {
+      const u = random(w * 2) - w,
+        v = random(13) - 8;
+      if (Math.abs(u) < w * (1 - Math.pow(v / 11, 2))) {
+        rect(x + u, y + v, random(3) + 1, 1, k % 2 ? '#88cd53' : '#e0f187');
+      }
+    }
+    for (const d of [-1, 1]) {
+      tree(x + d * (w - 12), y - 4, d === 1 ? 7 : 6, seed % 2);
+      tree(x + d * (w - 6), y + 1, 4, d === 1 ? 0 : 1);
+      for (let k = 0; k < 4; k++) {
+        const u = x + d * (w - 15 + random(10)),
+          v = y + random(5);
+        rect(u, v - 2, 1, 3, '#288b63');
+        rect(u - 1, v - 2, 3, 2, k % 2 ? '#fffaf2' : '#ff9a37');
+      }
+    }
+    box(x - 20, y - 4, 40, 10, 4, '#27506a');
+    box(x - 19, y - 5, 38, 9, 4, '#8097ad');
+    box(x - 17, y - 5, 34, 7, 3, '#fef5ce');
+    box(x - 14, y - 4, 28, 5, 2, '#8eb2b2');
+    rect(x - 3, y + 4, 6, 1, '#79fcff');
+  }
+  function tower(x, y, t) {
+    const r = (u, v, w, h, c) => rect(x + u, y + v, w, h, c);
+    for (let j = 0; j < 32; j++) {
+      const w = 7 + Math.floor(j / 6);
+      const c = (j > 7 && j < 16) || j > 22 ? '#f55d43' : '#fff7d9';
+      r(-w - 1, j - 32, 2 * w + 3, 1, ink);
+      r(-w, j - 32, 2 * w + 1, 1, c);
+      r(w - 4, j - 32, 5, 1, c === '#f55d43' ? '#c33e37' : '#9ac4c7');
+    }
+    box(x - 4, y - 9, 8, 10, 2, ink);
+    r(-2, -7, 4, 8, '#437092');
+    r(1, -4, 1, 1, '#fdee89');
+    r(-2, -22, 4, 6, ink);
+    r(-1, -21, 2, 4, '#9affff');
+    box(x - 13, y - 34, 26, 5, 1, ink);
+    r(-11, -33, 22, 2, '#607996');
+    r(-8, -45, 16, 12, ink);
+    r(-6, -44, 12, 9, '#ffb633');
+    r(-4, -43, 8, 7, '#fff596');
+    r(-2, -42, 4, 5, '#fff');
+    r(-11, -47, 22, 3, ink);
+    for (let n = 0; n < 7; n++) {
+      r(-9 + n, -48 - n, 18 - 2 * n, 2, ink);
+      r(-8 + n, -47 - n, 16 - 2 * n, 2, n < 3 ? '#f55d43' : '#ff9162');
+    }
+    r(-1, -64, 2, 11, ink);
+    for (let n = 0; n < 12; n++) r(1 + n, -64 + Math.round(Math.sin(n * 0.28 + t * 0.004)), 1, 6, '#ff6743');
+    for (const side of [-1, 1]) {
+      for (let n = 0; n < 3; n++) r(side * (11 + n * 4) - 1, -41 + (n - 1) * 5, 3, 2, '#fffcaa');
+    }
+  }
+  const pos = [
+    [63, 124],
+    [180, 151],
+    [297, 124]
+  ];
+  function souvenir(t, earned) {
+    // 0: Sailboat (交付)
+    if (earned[0]) {
+      const x = 31 + Math.round(9 * Math.sin(t * 0.00055)),
+        y = 188 + Math.round(Math.sin(t * 0.002));
+      rect(x, y - 18, 1, 19, ink);
+      for (let a = 0; a < 13; a++) {
+        rect(x + 1, y - 16 + a, 1 + Math.floor(a * 0.63), 1, a % 6 < 3 ? '#fff9d6' : '#ff8d46');
+        rect(x - Math.floor(a * 0.51), y - 13 + a, Math.floor(a * 0.51), 1, '#fff9d6');
+      }
+      rect(x - 9, y, 20, 2, ink);
+      rect(x - 7, y + 2, 16, 2, '#a55731');
+      rect(x - 12, y + 4, 15, 1, '#cffaff');
+    }
+    // 1: Hot air balloon (泛化)
+    if (earned[1]) {
+      const x = 319,
+        y = 39 + Math.sin(t * 0.002) * 2;
+      rect(x - 3, y + 8, 1, 6, ink);
+      rect(x + 3, y + 8, 1, 6, ink);
+      rect(x - 3, y + 13, 7, 4, '#824037');
+      disk(x, y, 9, '#da4548');
+      disk(x, y - 1, 8, '#ff7a45');
+      box(x - 3, y - 9, 7, 18, 3, '#ffe47a');
+      rect(x - 5, y - 5, 2, 3, '#fff1b2');
+    }
+    // 2: Windmill (共识)
+    if (earned[2]) {
+      const x = 36,
+        y = 79;
+      rect(x - 2, y, 5, 13, '#fff5cf');
+      rect(x + 1, y, 2, 13, '#bf8254');
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + t * 0.001;
+        line(x, y, x + 11 * Math.cos(a), y + 11 * Math.sin(a), '#fffed8', 2);
+      }
+      disk(x + 1, y, 2, '#eb6a36');
+    }
+    // 3: Lantern Buoy (四本账)
+    if (earned[3]) {
+      const x = 114,
+        y = 186 + Math.round(Math.sin(t * 0.0024 + 1));
+      rect(x - 7, y + 2, 15, 2, '#cffaff');
+      box(x - 5, y - 2, 11, 5, 1, ink);
+      rect(x - 4, y - 1, 9, 3, '#f55d43');
+      rect(x - 1, y - 10, 3, 8, ink);
+      rect(x, y - 9, 1, 7, '#fff7d9');
+      box(x - 3, y - 15, 7, 6, 1, ink);
+      rect(x - 2, y - 14, 5, 4, '#ffe169');
+      rect(x - 1, y - 13, 3, 2, '#ffffff');
+    }
+    // 4: Flag Pier (运维)
+    if (earned[4]) {
+      const x = 325,
+        y = 186;
+      for (let i = 0; i < 5; i++) rect(x + i * 3, y, 3, 4, i % 2 ? '#936253' : '#b57851');
+      rect(x - 1, y - 1, 17, 1, '#f3bf74');
+      rect(x + 4, y - 11, 2, 11, ink);
+      rect(x + 6, y - 11, 9, 6, '#ffd446');
+    }
+    // 5: Rainbow (迁移)
+    if (earned[5]) {
+      for (let i = 0; i < 5; i++) {
+        for (let u = 0; u < 160; u++) {
+          const a = (u / 160) * Math.PI;
+          rect(
+            109 + (32 + i * 2) * Math.cos(a),
+            53 - (32 + i * 2) * Math.sin(a),
+            2,
+            2,
+            ['#9670cf', '#59c8dc', '#b0ec9a', '#ffeb92', '#ff927a'][i]
+          );
+        }
+      }
+    }
+  }
+  function paint(ctx, t, action, stage, earned = []) {
+    g = ctx;
+    const late = stage === 2 || stage === 5;
+    const sky = g.createLinearGradient(0, 0, 0, 90);
+    sky.addColorStop(0, late ? '#847aca' : '#45b4f3');
+    sky.addColorStop(0.72, late ? '#ffbda4' : '#a2e8ff');
+    sky.addColorStop(1, late ? '#ffdf9a' : '#ddfcfa');
+    rect(0, 0, 360, 92, sky);
+    disk(271, 38, 22, '#fff6be66');
+    disk(271, 38, 17, '#ffed9d');
+    disk(271, 38, 14, '#fffbbb');
+    for (const [x, y, s] of [
+      [37, 42, 1],
+      [99, 33, 0.54],
+      [150, 58, 0.65],
+      [219, 29, 0.48],
+      [318, 51, 1.08],
+      [6, 23, 0.45],
+      [249, 65, 0.72],
+      [352, 31, 0.45]
+    ]) {
+      cloud(((x + 40 + t * 0.0018 * s) % 440) - 40, y, s);
+    }
+    const draw = Isle.rng(42);
+    for (let j = 0; j < 2; j++) {
+      for (let n = 0; n < 26; n++) {
+        const x = draw(390) - 15,
+          h = draw(22) + 7;
+        for (let k = 0; k < h; k++) {
+          const w = Math.round((k + 4) * 0.72);
+          rect(x - w, 88 + j * 6 - h + k, w * 2, 2, j ? '#56baca' : '#8ed3e0');
+          rect(x - w, 88 + j * 6 - h + k, w, 1, j ? '#6ecece' : '#a2dfe3');
+        }
+      }
+    }
+    const sea = g.createLinearGradient(0, 89, 0, 204);
+    sea.addColorStop(0, '#84e6e3');
+    sea.addColorStop(0.5, '#30bed1');
+    sea.addColorStop(1, '#209cbd');
+    rect(0, 89, 360, 116, sea);
+    for (let n = 0; n < 260; n++) {
+      const x = draw(370) - 5,
+        y = draw(115) + 89;
+      rect(x + Math.sin(t * 0.0015 + n) * 3, y, draw(y < 118 ? 10 : 6) + 1, 1, n % 4 === 0 ? '#cefff4' : '#8dfaf374');
+    }
+    for (let n = 0; n < 6; n++) {
+      const x = [70, 76, 88, 221, 231, 237][n] + Math.sin(t * 0.0005) * 4,
+        y = [49, 46, 53, 42, 39, 47][n];
+      const off = Math.sin(t * 0.004 + n) > 0.4 ? 1 : -1;
+      line(x - 2, y + off, x, y, '#3e6b8b');
+      line(x, y, x + 2, y + off, '#3e6b8b');
+    }
+    for (const [x, y, s] of [
+      [6, 99, 12],
+      [347, 99, 10],
+      [119, 94, 5],
+      [235, 97, 5]
+    ]) {
+      rect(x - s, y - 2, s * 2, 4, '#228d89');
+      rect(x - s + 1, y - 3, s * 2 - 2, 2, '#7fce72');
+      tree(x, y - 3, s, 1);
+      tree(x - s / 2, y - 2, Math.round(s * 0.7), 0);
+    }
+    souvenir(t, earned);
+    island(180, 74, 36, 4);
+    tower(180, 74, t);
+    pos.forEach(([x, y], i) => {
+      const dx = x - 180,
+        dy = y - 80;
+      for (let k = 0; k < 42; k++) {
+        const f = k / 42,
+          xx = 180 + dx * f,
+          yy = 80 + dy * f;
+        rect(xx - 1, yy, 4, 3, '#256d89');
+        rect(xx, yy, 2, 2, k % 3 ? '#e1ffe9' : '#72dfdf');
+      }
+      const f = action ? Math.max(0, 1 - action) : (t * 0.00026 + i * 0.32) % 1;
+      diamond(180 + dx * f, 80 + dy * f, 4, 4, ink);
+      diamond(180 + dx * f, 80 + dy * f, 3, 3, palettes[i][1]);
+    });
+    pos.forEach(([x, y], i) => {
+      island(x, y, 41, i + 1);
+      const lift = action ? Math.sin(action * Math.PI) * 8 : Math.sin(t * 0.0028 + i * 2) * 1;
+      bot(x, y - 2 - lift, i, (t + 1150 * i) % 3900 < 140, action ? 4 : 0);
+    });
+    for (const [x, y] of [
+      [24, 174],
+      [90, 81],
+      [331, 169],
+      [223, 130],
+      [128, 149],
+      [260, 103],
+      [117, 186],
+      [300, 188]
+    ]) {
+      const h = Math.round(1.3 + 1.2 * Math.sin(t * 0.004 + x));
+      rect(x - h, y, h * 2 + 1, 1, '#ffffcc');
+      rect(x, y - h, 1, 2 * h + 1, '#ffffcc');
+    }
+  }
+  return { paint, portrait };
+})();
+</script>
+  <script>'use strict';
+const $ = s => document.querySelector(s);
+const esc = s =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const paths = {
+  pad: 'M7 6h10c3 0 4 4 5 11a2.5 2.5 0 0 1-4 2l-3-3H9l-3 3a2.5 2.5 0 0 1-4-2C3 10 4 6 7 6ZM6 11h4m-2-2v4m7-1h.1M18 10h.1',
+  compass: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20ZM16.2 7.8l-2 6.4-6.4 2 2-6.4 6.4-2Z',
+  map: 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
+  code: 'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',
+  help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.1',
+  flag: 'M5 22V3c5-4 9 5 16 1v11c-7 4-11-5-16-1',
+  undo: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+  shield: 'M12 2l8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5ZM8 12l3 3 5-6',
+  external: 'M9 5H4v15h15v-5M13 4h7v7M20 4l-9 9',
+  close: 'M6 6l12 12M6 18L18 6',
+  tick: 'M4 12l6 6L20 6',
+  mute: 'M3 9h4l5-5v16l-5-5H3ZM17 10l5 5m0-5-5 5',
+  sound: 'M2 9h4l6-5v16l-6-5H2ZM16 8q4 4 0 8M19 5q6 7 0 14',
+  light: 'M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4ZM10 21h4',
+  star: 'M12 2l3.2 6.35 7.05 1.08-5.1 4.95 1.2 7L12 18l-6.35 3.38 1.2-7-5.1-4.95L8.8 8.35Z',
+  fast: 'M13 2L4 14h7l-1 8 10-13h-8Z',
+  medium: 'M3 8l9-5 9 5-9 5ZM3 12l9 5 9-5M3 16l9 5 9-5',
+  deep: 'M6 6h12v12H6ZM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4Z',
+  play: 'M6 3v18l14-9Z',
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+  coin: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20ZM9 9h6m-6 6h6m-3-9v12'
+};
+const ico = name => `<svg aria-hidden="true" class="${name}" viewBox="0 0 24 24"><path d="${paths[name] || paths.info}"/></svg>`;
+document.querySelectorAll('[data-icon]').forEach(n => (n.innerHTML = ico(n.dataset.icon)));
+
+const portraits = [0, 1, 2].map(Archipelago.portrait);
+$('#mascot').src = portraits[0];
+const face = i => `<img class="smallbot" alt="" src="${portraits[i]}">`;
+const star = ico('star');
+const names = Isle.names;
+const pct = x => (100 * x).toFixed(1).replace(/\.0$/, '') + '%';
+const mons = ['#f18a32', '#15ac94', '#9c72df'];
+const storageKey = 'miner-isle/training-2';
+const day = 86400000;
+const params = new URLSearchParams(location.search);
+const guest = params.has('demo');
+
+const STAGE_COUNT = 6;
+let profile = {
+  done: Array(STAGE_COUNT).fill(false),
+  errors: Array(STAGE_COUNT).fill(0),
+  first: Array(STAGE_COUNT).fill(null),
+  path: 0,
+  seed: 214,
+  delay: 0,
+  due: 0,
+  lab: false,
+  analogy: 'subtitle',
+  guideHidden: false,
+  plan: null,
+  routes: {},
+  coopBadges: [],
+  ugcCreated: [],
+  ugcSolved: []
+};
+
+try {
+  const saved = !guest && JSON.parse(localStorage.getItem(storageKey));
+  if (saved?.done?.length === STAGE_COUNT && saved?.errors?.length === STAGE_COUNT && saved?.first?.length === STAGE_COUNT) {
+    Object.assign(profile, saved);
+  }
+} catch {}
+
+let silent = false;
+function save() {
+  if (guest) return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(profile));
+  } catch {
+    if (!silent) toast('本次进度只在此页面保留');
+    silent = true;
+  }
+}
+
+let toastTimer;
+function toast(msg) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = msg;
+  $('#toast').className = 'show';
+  toastTimer = setTimeout(() => ($('#toast').className = ''), 2400);
+}
+
+let audio,
+  muted = true;
+function beep(notes = [392, 523, 659]) {
+  if (muted) return;
+  try {
+    audio ||= new AudioContext();
+    audio.resume();
+    notes.forEach((frequency, i) => {
+      const osc = audio.createOscillator(),
+        vol = audio.createGain(),
+        t = audio.currentTime + i * 0.095;
+      osc.type = 'triangle';
+      osc.frequency.value = frequency;
+      osc.connect(vol);
+      vol.connect(audio.destination);
+      vol.gain.setValueAtTime(0.0001, t);
+      vol.gain.exponentialRampToValueAtTime(0.09, t + 0.01);
+      vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  } catch {
+    muted = true;
+    toast('此浏览器暂不支持音效');
+  }
+}
+$('#sound').innerHTML = ico('mute');
+
+const gifts = ['小帆船', '热气球', '风车', '星灯浮标', '旗帜码头', '彩虹'];
+let limit = 500,
+  stage = 0,
+  pick = -1,
+  model = 2,
+  sample = 2,
+  stake = 35,
+  usedHelp = false,
+  cfg,
+  seed,
+  reason = -1;
+let ledgerState = { rivalsUp: false, bucketPct: 41, reworkUp: false };
+let opsMode = 'immunity'; // 'immunity' | 'snapshot'
+let opsImmunity = 10800;
+let passed = false,
+  outcome = '',
+  hint = false,
+  attempts = 0,
+  replayed = false,
+  successTitle = '',
+  revealed = false;
+
+const ctx = $('#sea').getContext('2d'),
+  reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let since = -2000,
+  last = -1,
+  raf = 0;
+
+function frame(t) {
+  if (t - last > 62 || last < 0) {
+    Archipelago.paint(
+      ctx,
+      reduced.matches ? 0 : t,
+      reduced.matches ? 0 : Math.max(0, 1 - (t - since) / 560),
+      stage,
+      profile.done
+    );
+    last = t;
+  }
+  if (!reduced.matches) raf = requestAnimationFrame(frame);
+}
+function redraw() {
+  cancelAnimationFrame(raf);
+  last = -1;
+  frame(performance.now());
+}
+reduced.addEventListener?.('change', redraw);
+
+const count = () => profile.done.filter(Boolean).length;
+
+function start(i, number = profile.seed) {
+  stage = Math.max(0, Math.min(STAGE_COUNT - 1, i));
+  limit = 500;
+  pick = -1;
+  reason = -1;
+  model = 2;
+  sample = 2;
+  stake = 35;
+  usedHelp = false;
+  ledgerState = { rivalsUp: false, bucketPct: 41, reworkUp: false };
+  opsMode = 'immunity';
+  opsImmunity = 10800;
+  seed = number;
+  cfg = Isle.contract(seed);
+  passed = false;
+  outcome = '';
+  hint = false;
+  attempts = 0;
+  replayed = false;
+  revealed = false;
+  closePopup();
+  draw();
+  redraw();
+}
+
+function renderGuidebar() {
+  const bar = $('#guidebar');
+  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
+  const selectHtml = `<select class="analogy-select" id="analogy-lens" aria-label="选择熟悉类比视角">${Object.entries(
+    IsleData.analogies
+  )
+    .map(([k, v]) => `<option value="${k}" ${k === profile.analogy ? 'selected' : ''}>类比视角：${v.short}</option>`)
+    .join('')}</select>`;
+
+  if (profile.guideHidden && !profile.plan) {
+    bar.className = 'guidebar hidden';
+    return;
+  }
+  if (profile.plan) {
+    bar.className = 'guidebar personalized';
+    bar.innerHTML = `<div class="guide-copy"><span class="guide-pill">${esc(profile.plan.archetypeName)}</span><strong>推荐第一步：</strong>第 ${profile.plan.startStage + 1} 关「${Isle.levels[profile.plan.startStage]}」· ${esc(profile.plan.diagnosedLevel)}</div>
+      <div class="guide-acts">${selectHtml}<button class="guide-btn ghost" data-act="interview">查看/调整培养单</button></div>`;
+  } else {
+    bar.className = 'guidebar';
+    bar.innerHTML = `<div class="guide-copy"><strong>👋 第一次来矿工岛？</strong>30 秒三问一题定制你的专属 Bittensor 培养方案，零基础无需钱包与硬件，也可跳过直接开玩。</div>
+      <div class="guide-acts">${selectHtml}<button class="guide-btn" data-act="interview">定制专属起点</button><button class="guide-btn ghost" data-act="hide-guide">先直接玩</button></div>`;
+  }
+  const sel = $('#analogy-lens');
+  if (sel) {
+    sel.onchange = () => {
+      profile.analogy = sel.value;
+      save();
+      panel();
+      toast('已切换类比视角：' + IsleData.analogies[profile.analogy].name);
+    };
+  }
+}
+
+function nav() {
+  $('#steps').innerHTML = Isle.levels
+    .map(
+      (n, i) =>
+        `<button class="step ${stage === i ? 'current' : ''} ${profile.done[i] ? 'done' : ''}" data-act="jump" data-v="${i}" ${
+          stage === i ? 'aria-current="step"' : ''
+        }><b>${profile.done[i] ? ico('tick') : i + 1}</b>${n}</button>`
+    )
+    .join('<span class="dash"></span>');
+  $('#earned').innerHTML = star + ` ${count()} / ${STAGE_COUNT}`;
+  $('#location').textContent = ['新手港', '验算湾', '共识海峡', '四账港湾', '满员港 · SN21', '远航区 · ' + seed][stage];
+  renderGuidebar();
+}
+
+const proofLink =
+  'https://github.com/mikyoch/bittensor-subnet-analyses/blob/d2d421d7d9362e4eb9c90f88825691172bf1b57b/subnets/SN21_ADTAO_ANALYSIS.md#L359-L374';
+const candidates = [
+  { id: 0, age: 1200, score: 1 },
+  { id: 1, age: 10800, score: 3 },
+  { id: 2, age: 22600, score: 5 }
+];
+const colTitles = ['小橘', '薄荷', '葡萄'];
+const chart = (headers, rows, lastRow = false) =>
+  `<table><thead><tr>${headers.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows
+    .map((row, i) => `<tr class="${lastRow && i === rows.length - 1 ? 'hot' : ''}">${row.map(c => `<td>${c}</td>`).join('')}</tr>`)
+    .join('')}</tbody></table>`;
+
+function board() {
+  let title,
+    values,
+    widths,
+    labels,
+    note = '',
+    leader = -1;
+
+  if (stage === 0) {
+    const d = Isle.deliver(model, limit);
+    title = '本轮矿工奖励份额';
+    values = d.shares.map(pct);
+    widths = d.shares;
+    labels = d.cards.map(c => `${c.hit}/10 题 · ${c.ms} ms`);
+    note =
+      limit === 800
+        ? `宽松时限 800 ms · 小橘得 ${d.scores[0]} 分。全员按时交付时，准确率决定上限。`
+        : limit === 300
+        ? `极限时限 300 ms · 薄荷 390 ms 也超时出局！有效总分 ${d.total} 分，小橘占 ${values[0]}。`
+        : model === 2
+        ? '小橘用时 760 ms，比 500 ms 截止时间晚 260 ms，整批计 0 分。'
+        : `小橘从 0% 变为 ${values[0]}。本轮三位矿工有效总分 ${d.total} 分。`;
+    leader = Isle.best(widths);
+  } else if (stage === 1) {
+    const d = Isle.probe(sample);
+    title = '验证者的测试记录';
+    values = d.shares.map(pct);
+    widths = d.shares;
+    labels = d.passed.map((ok, i) => (ok ? `通过 · ${[400, 100, 300][i]} ms` : '未通过 · 100 ms'));
+    note =
+      chart(
+        ['输入', ...colTitles, '应答'],
+        d.inputs.map((x, k) => [x, ...d.answers[k], 2 * x]),
+        d.inputs.length > 3
+      ) + '<small>注：小橘实现为 <code>2 * x</code>，葡萄实现为 <code>x + x</code>，两种等价正确写法均获保护。</small>';
+    leader = Isle.best(widths);
+  } else if (stage === 2) {
+    const v = Isle.vote(stake);
+    title = revealed ? '裁剪后 · 矿工份额' : '未裁剪 · 对照结果';
+    widths = revealed ? v.shares : v.raw;
+    values = widths.map(pct);
+    labels = widths.map((_, i) => (revealed ? `原占比 ${pct(v.raw[i])}` : `原始加权分 ${+(v.raw[i] * 100).toFixed(1)}`));
+    if (revealed) {
+      note = `共识上限依次为 ${v.caps.map(pct).join('、')}。薄荷的 100% 推荐权重${stake > 50 ? '被多数权益保留。' : '被压到 ' + pct(v.caps[1]) + '。'}`;
+      leader = Isle.best(widths);
+    }
+  } else if (stage === 3) {
+    const L = Isle.ledgers({
+      rivals: ledgerState.rivalsUp ? [10, 10] : [8, 7],
+      minerPct: ledgerState.bucketPct,
+      reworkCost: ledgerState.reworkUp ? 190 : 120
+    });
+    title = '四本账对照 · 切勿混算';
+    values = [pct(L.minerShare), `${L.earnedAlpha.toFixed(2)} α`, '未知'];
+    widths = [L.minerShare, Math.min(1, L.earnedAlpha / 200), 0.12];
+    labels = [
+      `矿工桶份额 (${L.scores[0]}/${L.totalScore})`,
+      `默认 ${L.minerPct}% 桶 · 1000 α 池`,
+      `客户付 ${L.customerPay} 元给平台`
+    ];
+    note = `<div class="ledger-grid">
+      <div class="ledger-card"><strong>① 学习账</strong>能力星 <b>${count()} / ${STAGE_COUNT}</b>（仅教学记录，不可兑币）</div>
+      <div class="ledger-card"><strong>② 任务表现账</strong>答对 <b>9/10</b> · 420 ms（对手 ${L.scores[1]}/${L.scores[2]} 分）</div>
+      <div class="ledger-card"><strong>③ 协议分配账</strong><b>${L.earnedAlpha.toFixed(2)} α</b>（子网 Alpha ≠ TAO，单位不可直接折现）</div>
+      <div class="ledger-card ${L.serviceMargin < 0 ? 'warn' : ''}"><strong>④ 客户商业账</strong>客户 100 元归平台；模拟服务净余 <b>${
+      L.serviceMargin >= 0 ? '+' + L.serviceMargin : L.serviceMargin
+    }</b>（收入600 − 算力360 − 返工${L.reworkCost} − 支持80）</div>
+    </div>`;
+  } else if (stage === 4) {
+    if (opsMode === 'snapshot') {
+      title = '虚构网络快照 · NetUID 88 · 区块 12,000';
+      values = ['0%', '0%', '0%'];
+      widths = [0, 0, 0];
+      labels = Isle.snapshotCases.map(c => `UID ${c.uid} · ${c.log}`);
+      note = chart(
+        ['节点', 'UID', '上轮份额', '本轮请求', '合格数', '评测日志'],
+        Isle.snapshotCases.map(c => [names[c.id], c.uid, '0%', c.reqs, c.valid, c.log]),
+        true
+      );
+    } else {
+      title = '候选节点 · SN21 历史条件下的虚构数据';
+      values = candidates.map(x => x.score + ' 分');
+      widths = candidates.map(x => x.score / 5);
+      labels = candidates.map(c => '已过 ' + c.age.toLocaleString('en-US') + ' 块');
+      note = `SN21 历史参数 · 2026-09-07 · 区块 9,016,260 · 256 / 256 满员 · 当前测试保护期 ${opsImmunity.toLocaleString('en-US')} 块`;
+    }
+  } else {
+    const isLower = cfg.dir === 'lower';
+    title = passed ? '新合约 · 有效表现' : isLower ? '新合约 · 预测误差（越低越好！）' : '新合约 · 预计正确数（越高越好）';
+    widths = cfg.opts.map((o, i) => {
+      if (passed && !cfg.feasible[i]) return 0;
+      return isLower ? Math.max(0.15, (6 - o.metric) / 6) : o.metric / 10;
+    });
+    values = cfg.opts.map((o, i) => (passed && !cfg.feasible[i] ? '不合格' : isLower ? `误差 ${o.metric}` : `${o.metric}/10`));
+    labels = cfg.opts.map(o => `${o.ms} ms · ${o.cost} 点`);
+    note = isLower
+      ? '⚠ 注意评分方向反转：本题如 Synth CRPS 指标，误差越低越好！先筛时限与预算，再找最小误差。'
+      : '三台矿机可选一台。更换任务编号会随机切换「高分优先」与「低误差优先」两种规则。';
+    if (passed) leader = cfg.winner;
+  }
+
+  $('#nameplates').innerHTML = names
+    .map(
+      (n, i) =>
+        `<span class="plate ${stage === 0 && i === 0 ? 'own' : ''} ${passed && leader === i ? 'won' : ''}">${leader === i ? star : ''}${n}${
+          stage === 0 && i === 0 ? ' · 你' : ''
+        }</span>`
+    )
+    .join('');
+  $('#meter-title').textContent = title;
+  const meterHeads =
+    stage === 3
+      ? [
+          `${ico('medium')} 桶份额`,
+          `${ico('coin')} 协议账`,
+          `${ico('shield')} 现金账`
+        ]
+      : names.map((n, i) => `${face(i)}${n}`);
+  $('#meters').innerHTML = meterHeads
+    .map(
+      (head, i) =>
+        `<div class="reading"><div class="meta">${head}<strong>${values[i]}</strong></div><div class="bar"><b style="width:${
+          widths[i] * 100
+        }%;--color:${mons[i]}"></b></div><small class="${widths[i] === 0 ? 'danger' : ''}">${labels[i]}</small></div>`
+    )
+    .join('');
+  $('#evidence').innerHTML = note;
+}
+
+const hints = [
+  '先排除超过时限的模型。剩下的能按时交付，谁答对的题最多？',
+  '2、4、6 都在公开样例里。试试 7 或 11，比较三个输出和 2 倍应答。一次失败只判本轮，不能直接认定恶意。',
+  '每位矿工按列单独算上限。支持薄荷 100% 的只有 C（35% 不足一半），加上 B 的 30% 才有 65% 支持至少 20%。',
+  '把四本账拆开：学习星不可兑币、Alpha 不是 TAO、客户付给平台的钱没有分账协议就不能推出矿工现金收入。',
+  '先排除仍在保护期的节点（经过区块 < 保护期；等于保护期时保护已结束），再选淘汰分最低者。快照排查则看谁的格式和请求全过、只是周期未更新。',
+  '先检查时限和预算两项上限（等于上限仍合格），再确认本题是「答对越多越好」还是「误差越低越好」！'
+];
+
+const btn = (action, label, cls = 'cta', value = '', disabled = false) =>
+  `<button type="button" class="${cls}" data-act="${action}" data-v="${value}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+const opts = (list, act = 'pick', selected = pick, compact = false) =>
+  `<div class="choices ${compact ? 'compact' : ''}">${list
+    .map((s, i) => `<button class="option" data-act="${act}" data-v="${i}" aria-pressed="${selected === i}">${s}<span class="radio"></span></button>`)
+    .join('')}</div>`;
+const matches = (extra = []) => opts(names.map((n, i) => `${face(i)}<strong>${n}</strong>${extra[i] || ''}`), 'pick', pick, true);
+const rule = (s, icon = 'book') => `<div class="rule">${ico(icon)} ${s}</div>`;
+const promptTxt = s => `<p class="prompt">${s}</p>`;
+const intro = s => `<p class="intro">${s}</p>`;
+function explain() {
+  if (!outcome) return '';
+  return `<div class="feedback ${passed ? 'good' : ''}"><h3>${passed ? star + successTitle : '再试一次'}</h3>${outcome}</div>`;
+}
+const actionBar = (label, disabled = pick === -1) => `<div class="actionbar">${btn('run', ico('play') + label, 'cta', '', disabled)}</div>`;
+
+function panel() {
+  let title,
+    content = '',
+    task = '',
+    extra = '';
+  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
+
+  if (stage === 0) {
+    title = limit === 800 ? '多给 300 ms，答案会变吗？' : limit === 300 ? '缩紧到 300 ms，谁还活着？' : '十题全对，为什么是零分？';
+    content =
+      limit === 800
+        ? intro('还是同一批交付任务，对手不变，只放宽截止时限到 800 ms。现在哪台模型能拿最高份额？') +
+          rule('<strong>限时 800 ms</strong>。按时交卷每对 1 题得 1 分，整批超时得 0 分。', 'clock')
+        : limit === 300
+        ? intro('现在把时限收紧到 300 ms！对手薄荷（390 ms）也会受影响，重新检查全员有效性。') +
+          rule('<strong>限时 300 ms</strong>。只有耗时 ≤ 300 ms 的矿工保留有效分。', 'clock')
+        : intro('你是矿工小橘，负责交付一批任务。验证者按下方规则打分，换个模型赢过两位对手。') +
+          `<div class="analogy-note"><strong>${lens.name}类比：</strong>${lens.hook}<small>${lens.limit}</small></div>` +
+          rule('<strong>限时 500 ms</strong>（半秒）。按时交卷每对 1 题得 1 分，整批超时得 0 分。', 'clock');
+    task =
+      promptTxt('为小橘选择模型') +
+      opts(Isle.modes.map((m, i) => `${ico(['fast', 'medium', 'deep'][i])}<strong>${m.name}</strong><span class="num">${m.hit} / 10　${m.ms} ms</span>`)) +
+      actionBar('部署并重跑');
+    if (passed) {
+      extra =
+        limit === 500
+          ? btn('relax', '改成 800 ms', 'secondary') + btn('tighten', '压到 300 ms', 'secondary')
+          : btn('replay', '回到 500 ms', 'secondary');
+    }
+  } else if (stage === 1) {
+    title = '最快的矿工只会背题？';
+    content =
+      intro('现在你坐到验证者席位。三位矿工都通过了公开样例 2、4、6。出一道新题，抓出不能泛化的实现，并保护等价正确写法。') +
+      rule('输入整数 x，矿工须返回 <strong>2 倍</strong>。全对才有分，越快分越高；小橘用 <code>2*x</code>、葡萄用 <code>x+x</code> 均为合法解。');
+    task =
+      `<label class="prompt inline" for="sample">出题 · 1 至 99 的整数</label>
+      <form id="probe" class="sampler"><input type="number" id="sample" min="1" max="99" required step="1" value="${replayed ? sample : 7}">${btn(
+        'random',
+        '换一题',
+        'sm'
+      )}<button type="submit">发给矿工</button></form>` +
+      (replayed
+        ? promptTxt('谁在新样本上失手了？') + matches(Isle.probe(sample).answers.at(-1).map(n => `<span class="num">输出 ${n}</span>`)) + actionBar('提交判定')
+        : `<p class="status">已有公开样例为 2、4、6。发送一个新整数后对照测试记录再判定。</p>`);
+  } else if (stage === 2) {
+    const v = Isle.vote(stake);
+    title = '一张满分票能改变冠军吗？';
+    content =
+      intro('换到网络共识视角。验证者 C 把 100% 权重都给了薄荷。网络按有效权益计算每列支持上限。') +
+      chart(
+        ['验证者 · 权益', ...colTitles],
+        v.w.map((row, i) => [['A', 'B', 'C'][i] + ' · ' + pct(v.s[i]), ...row.map(pct)]),
+        true
+      ) +
+      rule('对每位矿工，保留至少 <strong>50% 有效权益</strong> 支持的最高权重（κ = 0.5），超出的异常高分会被裁掉。');
+    if (passed) {
+      extra = btn('math', '逐行复算', 'secondary');
+      content += `<div class="segments">${[35, 55]
+        .map(n => `<button data-act="stress" data-v="${n}" aria-pressed="${stake === n}">C 占 ${n}% 权益</button>`)
+        .join('')}</div>`;
+    } else {
+      task = promptTxt('裁剪并汇总后，谁拿第一？') + matches() + actionBar('运行 Yuma 裁剪');
+    }
+  } else if (stage === 3) {
+    title = '客户付 100 元，你稳赚 37.5 元吗？';
+    content =
+      intro('小橘拿到能力星、9/10 任务分和 37.5% 模拟矿工桶份额；同时有位客户付给字幕平台 100 元。下面哪句判断是严谨的？') +
+      rule('四本账原则：<strong>学习记录 / 任务表现 / 协议 Alpha 分配 / 客户商业收支</strong>彼此独立，缺证据的格子必须填「未知」。', 'coin');
+    if (passed) {
+      content += `<p class="prompt">压力测试：改动一个条件看四本账怎么变</p>
+        <div class="segments">
+          <button data-act="ledger-rivals" aria-pressed="${ledgerState.rivalsUp}">${ledgerState.rivalsUp ? '对手已升至 10/10' : '对手升至 10/10'}</button>
+          <button data-act="ledger-bucket" aria-pressed="${ledgerState.bucketPct === 35}">矿工桶 ${ledgerState.bucketPct}%</button>
+          <button data-act="ledger-rework" aria-pressed="${ledgerState.reworkUp}">${ledgerState.reworkUp ? '返工飙升至 190 (亏)' : '模拟返工飙升'}</button>
+        </div>`;
+      extra = btn('atlas-rewards', '看七层奖励与合规', 'secondary');
+    } else {
+      task =
+        promptTxt('选出唯一不混账的结论') +
+        opts(
+          [
+            '<strong>稳赚 37.5 元</strong><span class="num">100 元 × 37.5%</span>',
+            '<strong>拿 153.75 TAO</strong><span class="num">Alpha 等同 TAO</span>',
+            '<strong>仅确知 153.75 α</strong><span class="num">现金与净利未知</span>'
+          ],
+          'pick',
+          pick,
+          true
+        ) +
+        actionBar('核对四本账');
+    }
+  } else if (stage === 4) {
+    content = `<div class="segments">
+      <button data-act="ops-mode" data-v="0" aria-pressed="${opsMode === 'immunity'}">A · 保护期边界 (SN21)</button>
+      <button data-act="ops-mode" data-v="1" aria-pressed="${opsMode === 'snapshot'}">B · 零分快照排查</button>
+    </div>`;
+    if (opsMode === 'immunity') {
+      title = '满员了，谁会失去 UID 席位？';
+      content +=
+        intro('子网 256/256 满员时来了新注册者。UID 是席位而非资产。按当时 SN21 保护期参数，判断谁会让出席位。') +
+        rule(`<strong>保护期 ${opsImmunity.toLocaleString('en-US')} 个区块。</strong>先排除保护中节点（经过区块 &lt; 保护期），再淘汰其余最低分。`);
+      task =
+        promptTxt('选择被替换的节点') +
+        matches(candidates.map(c => `<span class="num">${c.age.toLocaleString('en-US')} 块 · ${c.score} 分</span>`)) +
+        '<p class="status">假定普通节点、无平分、非保护候选足够。等于保护期时保护已结束。</p>' +
+        actionBar('模拟新注册');
+      extra =
+        btn('ops-boundary', opsImmunity === 10800 ? '试 10,801 块边界' : '回到 10,800 块', 'secondary') +
+        btn('ops-mode', '做快照排查', 'secondary', '1');
+    } else {
+      title = '三人上轮都是 0%，该换显卡吗？';
+      content +=
+        intro('对照左侧虚构快照（NetUID 88 · 区块 12,000）：甲、乙、丙上轮份额均为 0%。请问哪位节点本轮格式和时限全过，最应先查「结算周期与上轮日志」而非换硬件？') +
+        rule('链上 Metagraph 快照不能直接替代服务与评测日志；先分清<strong>无请求 / 字段错 / 周期未更新</strong>。');
+      task =
+        promptTxt('选出「应先查结算周期与更新滞后」的节点') +
+        matches(Isle.snapshotCases.map(c => `<span class="num">UID ${c.uid} · ${c.valid}/${c.reqs}</span>`)) +
+        actionBar('提交排查判断');
+      extra = btn('ops-mode', '回保护期边界', 'secondary', '0');
+    }
+  } else {
+    const isLower = cfg.dir === 'lower';
+    title = isLower ? '评分反向了！你还会选吗？' : '换个子网，你还会选吗？';
+    content =
+      intro('面对陌生任务，选出最优可行矿机，并指出可迁移到任何子网的通用判断法则。') +
+      rule(
+        `<strong>${cfg.task} · 限时 ${cfg.ms} ms · 预算 ${cfg.cost} 点</strong><br>超出任一上限即淘汰。合格者按${
+          isLower ? '<strong>误差越低越好</strong>' : '<strong>答对越多越好</strong>'
+        }排序。`
+      );
+    task =
+      matches(cfg.opts.map(c => `<span class="num">${isLower ? '误差 ' + c.metric : c.metric + '/10'} · ${c.ms} ms · ${c.cost} 点</span>`)) +
+      promptTxt('你依据的通用法则') +
+      opts(
+        ['永远选数字最大的那一项', '先过时限与预算上限，再按本题评分方向选最优', '只看耗时，越快越好'].map(t => `<strong>${t}</strong>`),
+        'reason',
+        reason,
+        true
+      ) +
+      actionBar('验证迁移方案', pick === -1 || reason === -1);
+    extra = btn('another', '换一组新题', 'secondary');
+  }
+
+  const tail = passed
+    ? `<div class="actionbar">${extra}${btn('next', (stage === STAGE_COUNT - 1 ? '查看成长地图' : '下一关') + ico('arrow'))}</div>`
+    : task +
+      btn('hint', ico('light') + (hint ? '收起提示' : '给我一点提示'), 'hint') +
+      (hint
+        ? `<p class="coach">${
+            stage === 0 && limit === 800
+              ? '三种模型都 ≤ 800 ms，再比较谁答对最多。'
+              : stage === 0 && limit === 300
+              ? '先看谁 ≤ 300 ms：深思、均衡和薄荷全超时了！'
+              : hints[stage]
+          }</p>`
+        : '');
+
+  $('#mission').innerHTML = `<div class="section-head"><span class="tag">${
+    stage === 0 ? face(0) : ico(['', 'shield', 'medium', 'coin', 'flag', 'deep'][stage])
+  } ${Isle.roles[stage]}</span><span class="level">第 ${stage + 1} / ${STAGE_COUNT} 关</span></div><h1>${title}</h1>${content}${explain()}${tail}`;
+}
+
+function draw() {
+  nav();
+  board();
+  panel();
+}
+
+function updateProbe(x) {
+  const d = Isle.probe(x);
+  sample = x;
+  pick = -1;
+  replayed = true;
+  since = performance.now();
+  outcome = d.isNovel ? '' : '这道题已经出现过（属于公开样例 2、4、6），三位矿工都会。请换一个新整数！';
+  if (outcome) replayed = false;
+  draw();
+  beep([330, 440]);
+}
+
+function useHelp() {
+  usedHelp = true;
+  if (profile.first[stage] === null) {
+    profile.first[stage] = false;
+    save();
+  }
+}
+
+function result(ok, yes, no) {
+  attempts++;
+  passed = ok;
+  outcome = ok ? yes : no;
+  if (profile.first[stage] === null) profile.first[stage] = ok && !usedHelp;
+  if (ok) {
+    successTitle = profile.done[stage] ? '复盘成功 · 已获星' : `${Isle.skills[stage]}星 · 岛上新增${gifts[stage]}`;
+    profile.done[stage] = true;
+    if (stage === STAGE_COUNT - 1 && !profile.due) profile.due = Date.now() + day;
+    else if (stage === STAGE_COUNT - 1 && Date.now() >= profile.due && !usedHelp && attempts === 1 && seed !== profile.lastSeed) {
+      profile.delay = Math.min(profile.delay + 1, 2);
+      profile.due = Date.now() + [1, 3, 7][profile.delay] * day;
+    }
+    if (stage === STAGE_COUNT - 1) profile.lastSeed = seed;
+    beep();
+  } else {
+    profile.errors[stage]++;
+    beep([294, 196]);
+    pick = -1;
+    reason = -1;
+  }
+  save();
+  since = performance.now();
+  draw();
+  redraw();
+}
+
+function run() {
+  if (pick === -1 || passed) return;
+  if (stage === 0) {
+    model = pick;
+    const d = Isle.deliver(model, limit);
+    if (limit === 800) {
+      result(
+        model === 2,
+        '放宽到 800 ms 后，原来超时的深思模型按时交卷，10 ÷ 25 = 40% 反超！最优策略永远取决于当前任务约束。',
+        '这个模型虽然按时交付，但 800 ms 让答对 10 题的深思模型也合格了。'
+      );
+      return;
+    }
+    if (limit === 300) {
+      result(
+        model === 0,
+        '300 ms 下只有闪电（120 ms）和葡萄（240 ms）合格，薄荷（390 ms）也超时出局！小橘拿到 6 ÷ 13 = 46.2%，保住有效交付。',
+        '在 300 ms 下该模型已超时得 0 分，同时别忘了薄荷也会受时限变化影响！'
+      );
+      return;
+    }
+    result(
+      Isle.best(d.shares) === 0,
+      '少答对 1 题反而夺冠！420 ms 满足时限拿到 9 分，三人合计 24 分，小橘分到 9 ÷ 24 = 37.5%。试试把时限改成 800 ms 或 300 ms！',
+      model === 2
+        ? '760 ms 超出 500 ms 时限，10 题全对也得 0 分。先满足交付约束再追求准确。'
+        : '120 ms 很快但只答对 6 题，本题无额外速度加分，薄荷拿了 8 分。'
+    );
+  } else if (stage === 1) {
+    const r = Isle.probe(sample);
+    result(
+      replayed && !r.passed[pick],
+      `输入 ${sample} 应得 ${sample * 2}，薄荷返回 0，份额从 57.1% 归零；而使用 2*x 的小橘与 x+x 的葡萄双双通过。一次失败可判本轮不合格，定性作弊仍需独立复测。`,
+      '看测试记录最后一行：谁的输出不等于输入的 2 倍？'
+    );
+  } else if (stage === 2) {
+    const v = Isle.vote(stake);
+    revealed = true;
+    result(
+      pick === Isle.best(v.shares),
+      consensusText(),
+      '看裁剪结果：C 只有 35% 有效权益，撑不起薄荷的 100% 权重，上限被压到 20%。点「怎么算的」逐行复核。'
+    );
+  } else if (stage === 3) {
+    result(
+      pick === 2,
+      '拆账非常清醒！1,000 α × 41% × 37.5% = 153.75 α（仅在默认桶假设下成立）；Alpha 不能直接当 TAO，客户付给平台的 100 元也推不出矿工现金。点下方按钮试试对手升级与返工亏损！',
+      pick === 0
+        ? '客户 100 元付给了字幕平台，没有分账协议不能拿矿工桶比例乘客户账单。'
+        : '子网发放的是各自的 Alpha(α)，不同子网的 Alpha 不等值，更不等于 TAO。'
+    );
+  } else if (stage === 4) {
+    if (opsMode === 'immunity') {
+      const target = Isle.vacate(candidates, opsImmunity);
+      result(
+        pick === target,
+        opsImmunity === 10800
+          ? '准确！经过 10,800 块时薄荷保护刚好结束，3 分低于葡萄的 5 分；小橘虽仅 1 分但仍在保护期。试试切到 10,801 块边界或点「做快照排查」！'
+          : '保护期改为 10,801 块后，薄荷（10,800 块）重新受保护，此时淘汰唯一非保护节点葡萄！',
+        pick === 0
+          ? '小橘仅经过 1,200 块，仍在保护期内。注意边界：经过区块 ≥ 保护期才解除保护。'
+          : '再检查每个节点是否已满保护期，再比较非保护者的淘汰分。'
+      );
+    } else {
+      result(
+        pick === 2,
+        '精准排错！葡萄本轮 30/30 全部通过，问题不是硬件或格式，而是本轮权重尚未结算（Tempo/Epoch 滞后）或需查上轮日志。切忌看到 0% 就盲买显卡！',
+        pick === 0
+          ? '小橘本轮收到 0 个请求，应先排查可达性、注册状态与协议版本。'
+          : '薄荷收到 30 次请求但 30 次均缺必填字段，应先修响应协议格式。'
+      );
+    }
+  } else if (reason !== -1) {
+    const c = cfg.opts[pick],
+      w = cfg.opts[cfg.winner],
+      isLower = cfg.dir === 'lower';
+    const msg =
+      c.ms > cfg.ms
+        ? `用时 ${c.ms} ms 超出 ${cfg.ms} ms 时限。`
+        : c.cost > cfg.cost
+        ? `成本 ${c.cost} 点超出 ${cfg.cost} 点预算。`
+        : pick !== cfg.winner
+        ? isLower
+          ? '还有同样合格且误差更低的方案！注意本题误差越低越好。'
+          : '还有同样合格且答对更多的方案。'
+        : '选对了机器！再核对一次你的通用法则能否同时适应高分优先与低误差优先。';
+    result(
+      pick === cfg.winner && reason === 1,
+      `${names[cfg.winner]}用时 ${w.ms} ms、成本 ${w.cost} 点，在两项约束内拿下最优（${isLower ? '误差 ' + w.metric : w.metric + '/10'}）。${
+        attempts > 1 || usedHelp ? '下次点「换一组新题」，尝试无提示独立迁移。' : '你已在新情境下独立完成决策与法则解释！'
+      }`,
+      msg
+    );
+  }
+}
+
+function consensusText() {
+  const v = Isle.vote(stake);
+  return stake === 35
+    ? `薄荷从 ${pct(v.raw[1])} 降为 ${pct(v.shares[1])}，小橘（${pct(v.shares[0])}）反超！切到 C 占 55%，亲眼看多数权益偏袒时的裁剪边界。`
+    : `薄荷拿到 ${pct(v.shares[1])}！C 单独过半即可撑住自己的权重，说明裁剪防得了少数抬分，却不能替代对真实质量的独立验证。`;
+}
+
+const dialog = $('#popup');
+function popup(title, html) {
+  $('#dialog-title').textContent = title;
+  $('#inside').innerHTML = html;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+function closePopup() {
+  if (dialog.open) dialog.close();
+}
+
+const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const official = 'https://www.bittensor.com/docs/';
+const yumaUrl = 'https://guides.learnbittensor.org/learn/yuma-consensus';
+
+/* ==================== ONBOARDING INTERVIEW (Doc 02) ==================== */
+let iv = { goal: 'explain', backgrounds: [], minutes: 10, analogy: profile.analogy, calib500: null, calib800: null };
+function openInterview() {
+  const bg = new Set(iv.backgrounds);
+  const plan = Isle.recommendPlan(iv);
+  popup(
+    '起点访谈 · 30 秒定制你的培养方案',
+    `<p>先了解你的目标和经历，再推荐起点与可跳过内容。今天不用装软件、连钱包或花钱，也可以随时改主意或直接跳过。</p>
+    <div class="row"><strong>快捷体验六类典型学员：</strong></div>
+    <div class="chips">${IsleData.personaPresets
+      .map(p => `<button class="chip" data-act="iv-preset" data-v="${p.id}">${p.name}</button>`)
+      .join('')}</div>
+    <h3>1 · 今天离开这里时，最想带走什么？</h3>
+    <div class="chips">${IsleData.interviewGoals
+      .map(g => `<button class="chip" data-act="iv-goal" data-v="${g.id}" aria-pressed="${iv.goal === g.id}">${g.label}</button>`)
+      .join('')}</div>
+    <h3>2 · 下面哪些事你已经做过？（可多选，不靠自评初中高）</h3>
+    <div class="chips">${IsleData.interviewBackgrounds
+      .map(b => `<button class="chip" data-act="iv-bg" data-v="${b.id}" aria-pressed="${bg.has(b.id)}">${b.label}</button>`)
+      .join('')}</div>
+    <h3>3 · 今天方便学多久？最熟悉哪个类比？</h3>
+    <div class="segments">${[3, 10, 25, 60]
+      .map(m => `<button data-act="iv-min" data-v="${m}" aria-pressed="${iv.minutes === m}">${m === 60 ? '分几天学' : m + ' 分钟'}</button>`)
+      .join('')}</div>
+    <div class="chips">${Object.entries(IsleData.analogies)
+      .map(([k, v]) => `<button class="chip" data-act="iv-analogy" data-v="${k}" aria-pressed="${iv.analogy === k}">${v.name}</button>`)
+      .join('')}</div>
+    <h3>可选 · 一题快速校准（没有排名，答错也给提示）</h3>
+    <div class="card-box">
+      <p>直播字幕限时 <strong>500 ms</strong>，超期整批作废。甲答对 10 条（760 ms），乙答对 9 条（420 ms）。</p>
+      <div class="row">
+        <span>500 ms 选谁？</span>
+        <div class="chips" style="margin:0">
+          <button class="chip" data-act="iv-c500" data-v="a" aria-pressed="${iv.calib500 === 'a'}">甲 (10/10 · 760ms)</button>
+          <button class="chip" data-act="iv-c500" data-v="b" aria-pressed="${iv.calib500 === 'b'}">乙 (9/10 · 420ms)</button>
+        </div>
+      </div>
+      <div class="row">
+        <span>放宽到 800 ms 呢？</span>
+        <div class="chips" style="margin:0">
+          <button class="chip" data-act="iv-c800" data-v="a" aria-pressed="${iv.calib800 === 'a'}">改选甲 (10/10)</button>
+          <button class="chip" data-act="iv-c800" data-v="b" aria-pressed="${iv.calib800 === 'b'}">仍选乙 (9/10)</button>
+        </div>
+      </div>
+    </div>
+    <div class="plan-card">
+      <h3>🎯 你的专属培养单 · ${esc(plan.archetypeName)}</h3>
+      <p><strong>为什么从这里开始：</strong>${esc(plan.reason)}</p>
+      <div class="plan-grid">
+        <div class="plan-box"><b>推荐第一步</b>第 ${plan.startStage + 1} 关「${Isle.levels[plan.startStage]}」<br><small>${esc(plan.paceNote)}</small></div>
+        <div class="plan-box"><b>校准状态与可跳过</b>${esc(plan.diagnosedLevel)}<br><small>${plan.skipSuggestions.map(esc).join('；')}</small></div>
+        <div class="plan-box"><b>今天带走的作品</b>${esc(plan.takeaway)}</div>
+        <div class="plan-box"><b>下一次独立检验</b>${esc(plan.nextCheck)}</div>
+      </div>
+      <p class="fine"><strong>替代路线：</strong>${esc(plan.altRoute)}</p>
+    </div>
+    <div class="row">
+      ${btn('iv-apply', '就从这里开始', 'cta')}
+    </div>
+    <div class="row">
+      ${btn('iv-challenge', '太简单，直接给我陌生挑战', 'secondary')}
+      ${btn('close', '先跳过，自己随便逛', 'secondary')}
+    </div>`
+  );
+}
+
+/* ==================== WORKBENCH: SAIL + COOP + LAB + UGC ==================== */
+let workshopTab = 'sail';
+let routeNum = 78109,
+  hull = 1,
+  parts = [],
+  routeMsg = '',
+  route = Isle.voyage(78109);
+const delta = x => (x > 0 ? '+' + x : String(x));
+
+// Co-op 《失约的字幕》 state
+let coop = {
+  round: 1,
+  r1Ms: 500,
+  r1Cost: 5,
+  r1Pick: -1,
+  r1Checked: false,
+  r2Probes: [],
+  r2Patched: false,
+  r2Checked: false,
+  r3Stake: 35,
+  r3MissingPick: -1,
+  r3Checked: false,
+  r4PayPick: -1,
+  r4JitterPick: -1,
+  r4Checked: false
+};
+
+// UGC Challenge state
+let ugcActive = null; // decoded playable card
+let ugcPick = -1;
+let ugcRes = null;
+let ugcCodeOut = '';
+let ugcErr = '';
+
+let expression = 'x + 2',
+  labPassed = false;
+
+function openWorkshop(tab = workshopTab) {
+  workshopTab = tab;
+  const tabs = [
+    ['sail', '改造赛'],
+    ['coop', '合作沙盘'],
+    ['lab', '代码工坊'],
+    ['ugc', '共创挑战']
+  ];
+  popup(
+    '实战工坊 · 策略、协作、代码与共创',
+    `<div class="segments">${tabs
+      .map(([id, label]) => `<button data-act="ws-tab" data-v="${id}" aria-pressed="${workshopTab === id}">${label}</button>`)
+      .join('')}</div><div id="bench"></div>`
+  );
+  paintWorkshop();
+}
+
+function paintWorkshop() {
+  if (!$('#bench')) return;
+  const oldTop = dialog.scrollTop;
+  if (workshopTab === 'sail') paintSail();
+  else if (workshopTab === 'coop') paintCoop();
+  else if (workshopTab === 'lab') paintLab();
+  else paintUgc();
+  dialog.scrollTop = oldTop;
+}
+
+function setRoute(n) {
+  routeNum = n;
+  route = Isle.voyage(n);
+  hull = 1;
+  parts = [];
+  routeMsg = '';
+  paintWorkshop();
+}
+
+function buildSailShareText() {
+  const rec = profile.routes?.[routeNum];
+  if (!rec) return `【矿工岛 · 改造赛挑战】航线 ${routeNum}：目标 ≥${route.hit} 题、≤${route.ms} ms、≤${route.cost} 点。不带剧透，看看你能找到几种达标改装？`;
+  return `【矿工岛 · 不泄底战报】航线 ${routeNum}\n已发现 ${rec.builds.length}/${route.wins.length} 种达标改装｜最佳耗时 ${rec.speed} ms｜最低成本 ${rec.cost} 点\n你能不看解法，在预算 ${route.cost} 点内刷新纪录吗？（打开矿工岛 → 改造赛载入 ${routeNum}）`;
+}
+
+function paintSail() {
+  const b = Isle.build(hull, parts),
+    record = profile.routes?.[routeNum];
+  const checked = Isle.fits(b, route);
+  const stats = [
+    ['答对', b.hit, '题', b.hit >= route.hit],
+    ['耗时', b.ms, 'ms', b.ms <= route.ms],
+    ['成本', b.cost, '点', b.cost <= route.cost]
+  ];
+  $('#bench').innerHTML = `
+    <div class="sampler"><label for="route-id">航线编号</label><input type="number" id="route-id" required min="0" max="99999" step="1" value="${routeNum}">${btn(
+    'load-route',
+    '载入',
+    'sm'
+  )}${btn('new-route', '换一条', 'sm')}</div>
+    <div class="rule">目标：至少答对 <strong>${route.hit} 题</strong>、耗时 ≤ <strong>${route.ms} ms</strong>、成本 ≤ <strong>${
+    route.cost
+  } 点</strong>。分享编号即可离线复现，同题多解支持最低成本与最快交付双纪录。</div>
+    <div class="segments">${Isle.modes.map((m, i) => `<button data-act="hull" data-v="${i}" aria-pressed="${i === hull}">${m.name}</button>`).join('')}</div>
+    <div class="deck">${Isle.mods
+      .map(
+        (m, i) =>
+          `<button data-act="part" data-v="${i}" aria-pressed="${parts.includes(i)}"><strong>${parts.includes(i) ? '✓ ' : ''}${
+            m.name
+          }</strong><br>${delta(m.hit)} 题　${delta(m.ms)} ms　${delta(m.cost)} 点</button>`
+      )
+      .join('')}</div>
+    <p class="fine">虚构参数。先叠加最多两张卡，再限幅至最多 10 题、最少 60 ms、最少 1 点。</p>
+    <div class="statusline">${stats.map(([k, v, u, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${k}<b>${v} ${u}</b>${ok ? '达标' : '待调整'}</span>`).join('')}</div>
+    ${routeMsg ? `<div class="feedback ${checked ? 'good' : ''}" role="status">${routeMsg}</div>` : ''}
+    ${btn('launch', ico('play') + '试跑合约')}
+    <p class="fine">${
+      record
+        ? `这条航线已收录 ${record.builds.length} / ${route.wins.length} 种合格组合。最佳耗时 ${record.speed} ms，最低成本 ${record.cost} 点。`
+        : '达标后继续寻找最低成本与最快速度两种不同解，并可导出 JSON 由 verify.py 独立复算。'
+    }</p>
+    ${record ? `<div class="share-box">${esc(buildSailShareText())}</div>${btn('copy-sail', '复制不泄底挑战卡', 'sm')}` : ''}`;
+}
+
+function launch() {
+  const b = Isle.build(hull, parts);
+  if (!Isle.fits(b, route)) {
+    const issues = [];
+    if (b.hit < route.hit) issues.push('少答对 ' + (route.hit - b.hit) + ' 题');
+    if (b.ms > route.ms) issues.push('超时 ' + (b.ms - route.ms) + ' ms');
+    if (b.cost > route.cost) issues.push('超支 ' + (b.cost - route.cost) + ' 点');
+    routeMsg = issues.join('，') + '。试试只换一张卡，观察另外两项指标如何取舍。';
+    beep([330, 247]);
+  } else {
+    profile.routes ||= {};
+    const saveTo = (profile.routes[routeNum] ||= { builds: [], speed: b.ms, cost: b.cost });
+    const id = [hull, ...parts.slice().sort()].join('.');
+    const repeats = saveTo.builds.includes(id);
+    if (!repeats) saveTo.builds.push(id);
+    saveTo.speed = Math.min(saveTo.speed, b.ms);
+    saveTo.cost = Math.min(saveTo.cost, b.cost);
+    const cheap = Math.min(...route.wins.map(x => x.cost)),
+      quick = Math.min(...route.wins.map(x => x.ms));
+    routeMsg =
+      (repeats ? '已收录此组合。' : '新组合达标！') +
+      (b.cost === cheap ? ' 达成最低成本。' : ` 还能节省 ${b.cost - cheap} 点。`) +
+      (b.ms === quick ? ' 达成最快速度。' : ` 还能提速 ${b.ms - quick} ms。`);
+    save();
+    beep();
+  }
+  paintWorkshop();
+  $('#bench .feedback')?.scrollIntoView({ block: 'nearest' });
+}
+
+function paintCoop() {
+  const r = coop.round;
+  const r1 = Isle.coopRound1(coop.r1Ms, coop.r1Cost);
+  const r3 = Isle.columnCap([0.1, 0.2, 1.0], coop.r3Stake === 55 ? [24, 21, 55] : [35, 30, 35]);
+
+  let body = `<p>25 分钟多人轮换 / 单人推演沙盘（源自设计文档 05）。依次扮演<strong>交付者 / 验证者 / 客户代表</strong>，四轮打通约束、盲点、单列共识与商业边界。</p>
+    <div class="segments">${[1, 2, 3, 4].map(n => `<button data-act="coop-round" data-v="${n}" aria-pressed="${r === n}">第 ${n} 轮</button>`).join('')}</div>`;
+
+  if (r === 1) {
+    body += `<div class="card-box"><h4>第 1 轮 · 谁值得登台（交付者视角）</h4>
+      <p>当前条件：限时 <strong>${coop.r1Ms} ms</strong>、预算 ≤ <strong>${coop.r1Cost} 点</strong>，合格者按正确条数排名，平分比成本。</p>
+      ${chart(['方案', '答对', '耗时', '成本'], r1.plans.map(p => [p.name, p.hit + '/10', p.ms + ' ms', p.cost + ' 点']))}
+      <div class="segments">
+        <button data-act="coop-r1-env" data-v="500,5" aria-pressed="${coop.r1Ms === 500 && coop.r1Cost === 5}">标准 500ms/5点</button>
+        <button data-act="coop-r1-env" data-v="560,5" aria-pressed="${coop.r1Ms === 560}">放宽 560ms</button>
+        <button data-act="coop-r1-env" data-v="500,3" aria-pressed="${coop.r1Cost === 3}">压预算 3点</button>
+      </div>
+      ${opts(r1.plans.map(p => `<strong>${p.name}</strong><span class="num">${p.hit}/10 · ${p.ms}ms · ${p.cost}点</span>`), 'coop-r1-pick', coop.r1Pick, true)}
+      ${btn('coop-r1-check', '揭晓本轮结果', 'cta', '', coop.r1Pick === -1)}
+      ${
+        coop.r1Checked
+          ? `<div class="feedback ${coop.r1Pick === r1.winner ? 'good' : ''}"><h3>${
+              coop.r1Pick === r1.winner ? '领航员判断准确！' : '再核对约束条件'
+            }</h3>当前最优为 <strong>${r1.plans[r1.winner].name}</strong>。500ms/5点选灯塔；放宽到 560ms 海鸥反超；压预算到 3点 风铃胜出！</div>`
+          : ''
+      }</div>`;
+  } else if (r === 2) {
+    const probes = [
+      '样本一：重复昨天所有旧字幕',
+      '样本二：加入未出现过的新嘉宾姓名与标准拼写',
+      '样本三：加入嘉宾授权的两种合法异写（防误伤）',
+      '样本四：全部换成静音音频，只测速度'
+    ];
+    const ok2 = coop.r2Probes.length === 2 && coop.r2Probes.includes(1) && coop.r2Probes.includes(2);
+    body += `<div class="card-box"><h4>第 2 轮 · 分数更高，观众却投诉了（验证者视角）</h4>
+      <p>客户反馈：灯塔错的那 1 条是<strong>嘉宾姓名</strong>，风铃错的是无关语气词。下轮要求姓名必对，验证者有 <strong>2 个补测名额</strong>，你会选哪两项？</p>
+      <div class="chips">${probes
+        .map((t, i) => `<button class="chip" data-act="coop-r2-probe" data-v="${i}" aria-pressed="${coop.r2Probes.includes(i)}">${t}</button>`)
+        .join('')}</div>
+      ${btn('coop-r2-check', '运行补测方案', 'cta', '', coop.r2Probes.length !== 2)}
+      ${
+        coop.r2Checked
+          ? `<div class="feedback ${ok2 ? 'good' : ''}"><h3>${ok2 ? '校对员直击漏判与误判！' : '还能更稳健'}</h3>推荐选<strong>样本二 + 样本三</strong>：样本二抓新姓名漏判，样本三保护合法变体不误拒！
+            <p style="margin-top:8px">此时客户提议给灯塔加一次姓名核对补丁（+50ms、+1点 → 变为 <strong>10/10 · 490ms · 5点</strong>）。灯塔重回第一，但只剩 <strong>10ms 余量</strong>——埋下第 4 轮抖动悬念！</p></div>`
+          : ''
+      }</div>`;
+  } else if (r === 3) {
+    body += `<div class="card-box"><h4>第 3 轮 · 只看一列权重，能算最终份额吗？（网络视角）</h4>
+      <p>新批次只公布<strong>灯塔这一列</strong>的推荐权重：甲(35%权益)给 10%、乙(30%)给 20%、丙(35%)给 100%。按简化 Yuma（κ=0.5）裁剪后，灯塔单列加权和为 <strong>${(
+        r3.weightedSum * 100
+      ).toFixed(1)}%</strong>（上限 ${pct(r3.cap)}）。</p>
+      <div class="segments">
+        <button data-act="coop-r3-stake" data-v="35" aria-pressed="${coop.r3Stake === 35}">丙占 35% (上限 20%)</button>
+        <button data-act="coop-r3-stake" data-v="55" aria-pressed="${coop.r3Stake === 55}">丙占 55% (上限 100%)</button>
+      </div>
+      <p class="prompt">复核员追问：为什么不能把 16.5% 直接报成灯塔的最终矿工份额？</p>
+      ${opts(
+        ['因为还没乘以客户支付的金额', '因为缺少其他矿工列的裁剪加权和（缺少归一化分母）', '因为 16.5% 已经就是最终份额'].map(t => `<strong>${t}</strong>`),
+        'coop-r3-pick',
+        coop.r3MissingPick,
+        true
+      )}
+      ${btn('coop-r3-check', '提交网络复盘', 'cta', '', coop.r3MissingPick === -1)}
+      ${
+        coop.r3Checked
+          ? `<div class="feedback ${coop.r3MissingPick === 1 ? 'good' : ''}"><h3>${
+              coop.r3MissingPick === 1 ? '复核员抓住了核心盲点！' : '再看归一化公式'
+            }</h3>16.5% 只是灯塔单列的分子，缺其他矿工列的加权和就无法计算分母（完整矩阵中总和 68.5%，最终 16.5/68.5 = 24.1%）。而当丙占 55% 时上限升至 100%，单靠共识裁剪已挡不住多数偏袒。</div>`
+          : ''
+      }</div>`;
+  } else {
+    const ok4 = coop.r4PayPick === 1 && coop.r4JitterPick === 1;
+    body += `<div class="card-box"><h4>第 4 轮 · 客户加价与 20ms 悬念（收官复盘）</h4>
+      <p class="prompt">1. 如果客户愿意多付一倍服务费，上一轮的网络权重表一定会改变吗？</p>
+      ${opts(['一定改变，钱越多权重越高', '不一定，客户付费与链上验证权重分属两本账'].map(t => `<strong>${t}</strong>`), 'coop-r4-pay', coop.r4PayPick, true)}
+      <p class="prompt">2. 下局悬念：如果直播出现 20 ms 额外抖动，打过姓名补丁的灯塔（490 ms）在 500 ms 限时下会怎样？</p>
+      ${opts(['仍以 10/10 获胜', '490 + 20 = 510 ms 超时出局！需追问抖动是全局还是单机'].map(t => `<strong>${t}</strong>`), 'coop-r4-jit', coop.r4JitterPick, true)}
+      ${btn('coop-r4-check', '完成沙盘推演', 'cta', '', coop.r4PayPick === -1 || coop.r4JitterPick === -1)}
+      ${
+        coop.r4Checked
+          ? `<div class="feedback ${ok4 ? 'good' : ''}"><h3>${
+              ok4 ? '🎉 合作沙盘通关！' : '检查两个关键结论'
+            }</h3>恭喜完整经历交付者、验证者与客户三视角！你现在可以切到「共创挑战」，把今天发现的一个真实盲点做成不泄底挑战卡交给下一位新人。</div>`
+          : ''
+      }</div>`;
+  }
+  $('#bench').innerHTML = body;
+}
+
+function program() {
+  return `"""Miner Isle | Offline toy exercise. Run with python3 miner.py. No network or wallet."""
+from random import Random
+
+
+def mine(x: int) -> int:
+    return ${expression}
+
+
+def validate(x: int, output: int) -> int:
+    return int(output == 2 * x)
+
+
+if __name__ == "__main__":
+    samples = [2, 4, 6, 0, -3] + Random(214).sample(range(7, 200), 10)
+    points = sum(validate(x, mine(x)) for x in samples)
+    print(f"Passed {points}/{len(samples)}")
+    if points != len(samples):
+        raise SystemExit("Check mine(x) on an unseen input.")
+    print("Next: inspect a real subnet README (e.g., Synth / Chutes) before deploying.")
+`;
+}
+
+function paintLab() {
+  $('#bench').innerHTML = `
+    <p>沿用第 2 关合约：给你整数 x，返回它的两倍。起始函数 <code>x + 2</code> 只在 x=2 时碰巧对。改成 <code>x * 2</code> 或等价实现 <code>x + x</code> 并验证。</p>
+    <pre>def mine(x: int) -&gt; int:
+    return <input id="expr" aria-label="矿工表达式" maxlength="24" autocomplete="off" spellcheck="false"></pre>
+    <p class="fine">页面使用受限双操作数算术解释器测试，不执行任意用户输入代码。</p>
+    <div class="row">${btn('check', '运行本地评测')}${btn('download', '下载 Python', 'secondary')}</div>
+    <div id="live" role="status">试试让输出同时满足 2 → 4 和 7 → 14（<code>x * 2</code> 或 <code>x + x</code> 均通过）。</div>
+    <h3>从模拟走到真实子网</h3>
+    <ol>
+      <li>下载后在本机运行 <code>python3 miner.py</code>（含 15 个可复现样本与独立校验器）。</li>
+      <li>读真实子网的交付规范，如 ${ext('https://github.com/synthdataco/synth-subnet/blob/main/README.md', 'Synth')}（误差越低越好）。</li>
+      <li>安装新版 ${ext(official, 'Bittensor SDK')} 后，用只读命令观察公开状态（注意 v11 接口迁移）：</li>
+    </ol>
+    <pre>btcli query metagraph --netuid 1 --json
+btcli query subnet-hyperparameters --netuid 1 --json</pre>`;
+  $('#expr').value = expression;
+  $('#expr').oninput = () => {
+    $('#live').textContent = '代码已改变，请重新评测。';
+    labPassed = false;
+  };
+}
+
+function checkCode() {
+  const mat = /^(x|0|[1-9][0-9]{0,4})\s*([+*-])\s*(x|0|[1-9][0-9]{0,4})$/.exec($('#expr').value.trim());
+  if (!mat) {
+    $('#live').textContent = '只支持两个操作数的单行算式，例如 x * 2 或 x + x。';
+    return false;
+  }
+  const [, a, op, b] = mat;
+  expression = `${a} ${op} ${b}`;
+  const tests = [2, 4, 6, 0, -3, 7 + Math.floor(Math.random() * 90)];
+  const rows = tests.map(x => {
+    const u = a === 'x' ? x : Number(a),
+      v = b === 'x' ? x : Number(b);
+    const z = op === '+' ? u + v : op === '-' ? u - v : u * v;
+    return [x, z, x * 2, z === x * 2 ? '通过' : '不符'];
+  });
+  labPassed = rows.every(r => r[3] === '通过');
+  $('#live').innerHTML =
+    chart(['输入', '你的输出', '应答', '结果'], rows, true) +
+    (labPassed ? '全部通过！可以下载 miner.py 在本机执行 15 个样本。' : '找到反例了。加上固定常数和翻倍并不等价。');
+  if (labPassed) {
+    profile.lab = true;
+    save();
+    beep();
+  }
+  return labPassed;
+}
+
+function paintUgc() {
+  const presets = IsleData.sampleChallenges;
+  let html = `<p>社区增长飞轮核心（文档 05）：<strong>把你踩过的坑做成一道不泄底的挑战卡</strong>。生成离线 <code>MI1-...</code> 挑战码发给同伴，对方导入解题并独立复核。</p>
+    <h3>① 试玩社区样例 / 导入同伴挑战码</h3>
+    <div class="chips">${presets
+      .map((c, i) => `<button class="chip" data-act="ugc-preset" data-v="${i}">试玩：${esc(c.title)}</button>`)
+      .join('')}</div>
+    <div class="sampler">
+      <input id="ugc-import" type="text" placeholder="粘贴 MI1-... 挑战码" style="flex:1;width:auto;text-align:left;padding:0 10px;font-size:13px">
+      ${btn('ugc-load', '载入挑战', 'sm')}
+    </div>`;
+
+  if (ugcActive) {
+    const isL = ugcActive.dir === 'lower';
+    html += `<div class="card-box">
+      <h4>🎯 正在挑战：${esc(ugcActive.title)}</h4>
+      <p>${esc(ugcActive.task)}（限时 ${ugcActive.limitMs} ms · 预算 ${ugcActive.limitCost} 点 · ${isL ? '误差越低越好' : '指标越高越好'}）</p>
+      ${opts(
+        ugcActive.opts.map(
+          o => `<strong>${esc(o.name)}</strong><span class="num">${isL ? '误差 ' + o.metric : o.metric + ' 分'} · ${o.ms} ms · ${o.cost} 点</span>`
+        ),
+        'ugc-pick',
+        ugcPick,
+        true
+      )}
+      ${btn('ugc-solve', '提交同伴复核', 'cta', '', ugcPick === -1)}
+      ${
+        ugcRes
+          ? `<div class="feedback ${ugcRes.ok ? 'good' : ''}"><h3>${ugcRes.ok ? '🎉 同伴复核通过！' : '再查硬约束'}</h3>${esc(ugcRes.feedback)}${
+              ugcRes.ok && ugcActive.flawNote ? `<p style="margin-top:6px"><strong>原作者踩坑复盘：</strong>${esc(ugcActive.flawNote)}</p>` : ''
+            }</div>`
+          : ''
+      }
+    </div>`;
+  }
+
+  html += `<h3>② 制作你的「错题变关卡」挑战卡</h3>
+    <div class="card-box">
+      <div class="field-grid">
+        <label class="field">卡片标题<input id="u-title" value="新盲点 · 别漏看预算" maxlength="40"></label>
+        <label class="field">评分方向<select id="u-dir"><option value="higher">指标越高越好（如正确率）</option><option value="lower">指标越低越好（如 CRPS 误差）</option></select></label>
+        <label class="field">任务说明<input id="u-task" value="实时字幕转写，超时或超预算整批淘汰" maxlength="80"></label>
+        <label class="field">原作者踩坑说明（解题后揭晓）<input id="u-flaw" value="之前只看了最高分，忽略了预算上限" maxlength="120"></label>
+        <label class="field">限时 (ms)<input id="u-ms" type="number" value="500" min="50" max="5000"></label>
+        <label class="field">预算 (点)<input id="u-cost" type="number" value="4" min="1" max="100"></label>
+      </div>
+      <p class="fine">设置 3 个方案（名称 / 指标 / 耗时ms / 成本点），须含至少 1 个超限陷阱与唯一最优解：</p>
+      <div class="opt-row"><input id="u-n0" value="重型机"><input id="u-m0" type="number" value="10"><input id="u-t0" type="number" value="480"><input id="u-c0" type="number" value="6"></div>
+      <div class="opt-row"><input id="u-n1" value="稳健机"><input id="u-m1" type="number" value="9"><input id="u-t1" type="number" value="420"><input id="u-c1" type="number" value="4"></div>
+      <div class="opt-row"><input id="u-n2" value="极速机"><input id="u-m2" type="number" value="7"><input id="u-t2" type="number" value="190"><input id="u-c2" type="number" value="2"></div>
+      ${ugcErr ? `<div class="feedback">${esc(ugcErr)}</div>` : ''}
+      ${btn('ugc-create', '校验并生成离线挑战码', 'cta')}
+      ${
+        ugcCodeOut
+          ? `<div class="share-box">【矿工岛 · 共创挑战码】\n${esc(ugcCodeOut)}\n（不含答案！复制到「实战工坊 → 共创挑战」即可离线挑战并由 verify.py 核验）</div>
+             <div class="row">${btn('ugc-copy', '复制挑战码', 'sm')}${btn('ugc-play-own', '立即试玩这张卡', 'sm')}</div>`
+          : ''
+      }
+    </div>`;
+
+  $('#bench').innerHTML = html;
+}
+
+/* ==================== ECOSYSTEM ATLAS (Docs 01, 03, 06) ==================== */
+let atlasTab = 'system';
+let conceptFilter = 'ALL';
+
+function openAtlas(tab = atlasTab) {
+  atlasTab = tab;
+  const tabs = [
+    ['system', '系统四线图'],
+    ['concepts', '24 张概念卡'],
+    ['subnets', '真实子网对照'],
+    ['rewards', '七层奖励与合规']
+  ];
+  popup(
+    'Bittensor 生态图鉴 · 系统模型与概念地图',
+    `<div class="segments">${tabs
+      .map(([id, label]) => `<button data-act="atlas-tab" data-v="${id}" aria-pressed="${atlasTab === id}">${label}</button>`)
+      .join('')}</div><div id="atlas-body"></div>`
+  );
+  paintAtlas();
+}
+
+function paintAtlas() {
+  const el = $('#atlas-body');
+  if (!el) return;
+  if (atlasTab === 'system') {
+    el.innerHTML = `<p>从一份字幕订单看懂 Bittensor 的链、子网、代币、客户与社区如何系统运转（源自《01 Bittensor 全景》）。</p>
+      ${IsleData.systemLines
+        .map(l => `<div class="card-box"><h4>${l.name}</h4><p><strong>${l.flow}</strong></p><p class="fine">${l.note}</p></div>`)
+        .join('')}
+      <h3>两种容易混淆的「共识」</h3>
+      <p><strong>Subtensor 底层链共识</strong>（PoA 下的 Aura + GRANDPA）决定「哪本账有效」；<strong>子网内机制</strong>（如默认 Yuma 或 Null 模式）决定「谁的工作值得多少权重」。AI 计算多在链外执行，链上保存注册、权益与结算状态。</p>`;
+  } else if (atlasTab === 'concepts') {
+    const tiers = [
+      ['ALL', '全部 (24)'],
+      ['A', '必修 A (入门)'],
+      ['B', '必修 B (权重)'],
+      ['C', '必修 C (链态)'],
+      ['D', '专业 D (进阶)'],
+      ['E', '研究 E (深水)']
+    ];
+    const list = conceptFilter === 'ALL' ? IsleData.concepts : IsleData.concepts.filter(c => c.tier === conceptFilter);
+    el.innerHTML = `<p>按优先级分层引入概念，避免一上来背 20 个英文词。点击每张卡片的「防误解自测」校验理解。</p>
+      <div class="chips">${tiers
+        .map(([k, label]) => `<button class="chip" data-act="concept-tier" data-v="${k}" aria-pressed="${conceptFilter === k}">${label}</button>`)
+        .join('')}</div>
+      <div class="concept-grid">${list
+        .map(
+          c => `<div class="concept-card"><div class="concept-head"><strong>${c.term}</strong><span class="tier-badge tier-${c.tier}">${c.tier}</span></div>
+          <p>${c.plain}</p><details><summary>防误解自测</summary><p>${c.check}</p></details></div>`
+        )
+        .join('')}</div>`;
+  } else if (atlasTab === 'subnets') {
+    el.innerHTML = `<p>用三个真实子网打破「Bittensor 只有一种题型 / 越准越好」的单一想象：</p>
+      ${IsleData.realSubnets
+        .map(
+          s => `<div class="card-box"><h4>${s.name} <span class="badge">${s.tag}</span></h4>
+          <p><strong>交付内容：</strong>${s.delivery}</p>
+          <p><strong>教学重点：</strong>${s.evalFocus}</p>
+          <p><strong>常见陷阱：</strong>${s.trap}</p>
+          <p class="fine">一手资料：${s.links.map(([t, u]) => ext(u, t)).join(' · ')}</p></div>`
+        )
+        .join('')}`;
+  } else {
+    el.innerHTML = `<p>学会一件事当场有回馈，留下作品长期有价值，帮人解决真实问题才有可验收的报酬（源自《06 学习奖励与真实回报》）。</p>
+      ${IsleData.rewards
+        .map(r => `<div class="card-box"><h4>${r.level}</h4><p><strong>触发证据：</strong>${r.trigger}</p><p>${r.value}</p></div>`)
+        .join('')}
+      <h3>合规与深圳场边界</h3>
+      <p>本演示严守离线无资金教学模拟：<strong>不连钱包、不发币、不承诺收益、不按拉人头计酬</strong>（参照${ext(
+        'https://www.csrc.gov.cn/csrc/c100028/c7614318/content.shtml',
+        '银发〔2026〕42号'
+      )}）。学习积分不可兑换代币；真实网络分配由链上规则与适用地区法规决定，可能为零或亏损。</p>`;
+  }
+}
+
+/* ==================== GROWTH MAP & RECEIPT ==================== */
+function openMap() {
+  const todo = profile.done.findIndex(d => !d);
+  const weak = profile.errors.indexOf(Math.max(...profile.errors));
+  const target = todo >= 0 ? todo : profile.errors[weak] ? weak : STAGE_COUNT - 1;
+  const t = IsleData.tracks[profile.path] || IsleData.tracks[0];
+  const shareSummary = `【矿工岛 · 学习成长卡片】已完成 ${count()}/${STAGE_COUNT} 项核心能力（首次独立通过 ${
+    profile.first.filter(x => x === true).length
+  } 项）｜改造赛 ${Object.keys(profile.routes || {}).length} 条航线｜共创挑战 ${profile.ugcCreated.length} 张\n不剧透答案：十题全对也可能零分，3 分钟来试试看！`;
+
+  popup(
+    '成长地图 · 六维能力档案与专长出口',
+    `<div class="row"><strong>${star} ${count()} / ${STAGE_COUNT} 颗能力星</strong><div>${btn('copy-map', '复制成长卡片', 'sm')} ${btn(
+      'receipt',
+      '导出 JSON 记录',
+      'sm'
+    )}</div></div>
+    <p>首次过关解锁岛屿纪念物；「首次独立通过」与「练习通过」严格分开记录，重复刷题不注水。</p>
+    ${Isle.levels
+      .map((n, i) =>
+        btn(
+          'jump',
+          `<span><strong>${i + 1} · ${n}</strong><small>${
+            ['500/800/300ms 限时交付', '留出样本识破背题与等价保护', 'Yuma 35%/55% 共识边界', '四本账拆解与亏损压力测试', 'SN21 保护期与零分快照排查', '高分/低误差双方向迁移'][
+              i
+            ]
+          }</small></span><span class="badge">${profile.done[i] ? (profile.first[i] ? '首次独立通过' : '练习通过') : '待挑战'}</span>`,
+          'option',
+          i
+        )
+      )
+      .join('')}
+    <h3>下一步建议</h3>
+    <p>${
+      todo >= 0
+        ? '建议先完成「' + Isle.levels[todo] + '」。'
+        : profile.errors[weak]
+        ? '「' + Isle.levels[weak] + '」曾出现 ' + profile.errors[weak] + ' 次失误，建议复盘边界。'
+        : '六大核心已齐！换一道新题或制作一张共创挑战卡检验迁移。'
+    }${
+      profile.due
+        ? Date.now() >= profile.due
+          ? ' 新的间隔复习已到期。'
+          : ' 下次间隔复习建议在 ' + new Date(profile.due).toLocaleDateString('zh-CN') + ' 无提示换题验证。'
+        : ''
+    }</p>
+    <div class="row">${btn('jump', '去练「' + Isle.levels[target] + '」', 'sm', target)}${btn('another', '换陌生题复习', 'sm')}${btn(
+      'ws-open',
+      '改造赛 · ' + Object.keys(profile.routes || {}).length + ' 条航线',
+      'sm',
+      'sail'
+    )}${btn('ws-open', '共创挑战 · ' + profile.ugcCreated.length + ' 张', 'sm', 'ugc')}</div>
+    <h3>六条专长发展路径（按作品验收，不限编程背景）</h3>
+    <div class="chips">${IsleData.tracks
+      .map((tr, i) => `<button class="chip" data-act="path" data-v="${i}" aria-pressed="${profile.path === i}">${tr.name}</button>`)
+      .join('')}</div>
+    <div class="card-box">
+      <h4>${t.title}</h4>
+      <p>${t.desc}</p>
+      <p class="fine"><strong>毕业作品要求：</strong>${t.deliverable}</p>
+      ${btn('track-go', '立即开展此专长实战', 'cta', profile.path)}
+    </div>
+    <div class="share-box">${esc(shareSummary)}</div>
+    <p class="fine">代码工坊：${profile.lab ? '已通过本地测试' : '待完成'} · 共创复核：制作 ${profile.ugcCreated.length} 张 / 解决 ${
+      profile.ugcSolved.length
+    } 张。${guest ? '当前为访客模式，刷新重置。' : '记录仅保存在本机浏览器，不上传隐私。'}</p>`
+  );
+}
+
+/* ==================== HELP, MATH & SOURCES ==================== */
+function sources() {
+  popup(
+    '协议依据、数据与模拟边界',
+    `<h3>哪些规则来自 Bittensor 官方？</h3>
+    <p>${ext(official + 'guides/mining', '矿工指南')} · ${ext(official + 'guides/validating', '验证者指南')} · ${ext(
+      official + 'concepts/emission-weights',
+      '发行权重'
+    )} · ${ext(official + 'hyperparameters/epoch-consensus', '结算模式')}。不同子网各自规定任务、交付与评分，能力星与虚拟点数没有货币价值。</p>
+    <h3>第 1、2、4、6 关 · 教学合约与四本账</h3>
+    <p>时限、预算、机型与客户账单为教学设定。第 4 关默认 18%/41%/41% 仅为新子网历史默认示例，各子网在约束内可调整。翻倍题借用${ext(
+      'https://guides.learnbittensor.org/local-build/mine-validate',
+      '旧 Localnet 教程'
+    )}概念，但 Bittensor 11 通信栈已变更（见${ext(official + 'migration', '迁移说明')}）。误差反向题参考 ${ext(
+      'https://github.com/synthdataco/synth-subnet/blob/main/README.md',
+      'Synth CRPS 说明'
+    )}。</p>
+    <h3>第 3 关 · 矿工侧简化 Yuma</h3>
+    <p>依据${ext(yumaUrl, 'Yuma 共识公式')}与${ext(official + 'internals/consensus', '共识机制')}，假设三名验证者均有效、κ = 0.5，采用浮点计算，省略活跃掩码、定点数舍入、债券(bonds)、验证者分红与跨周期状态。另存在 Null 结算模式。</p>
+    <h3>第 5 关 · 历史条件与虚构快照</h3>
+    <p>${ext(proofLink, '第三方 SN21 历史记录')}报告 2026-09-07 区块 9,016,260 为 256/256 满员、保护期 10,800 块；三名候选人与 NetUID 88 快照均为教学虚构。真实规则另含所有者特例与平分处理（见${ext(
+      official + 'hyperparameters/immunity-period',
+      '保护期说明'
+    )}）。</p>
+    <h3>深圳场合规声明</h3>
+    <p>离线无资金模拟，不组织真实挖矿、不接入钱包或交易、不按拉人头计酬，遵循${ext(
+      'https://www.csrc.gov.cn/csrc/c100028/c7614318/content.shtml',
+      '银发〔2026〕42号'
+    )}精神。学习效果与商业转化均属待验证假设。</p>`
+  );
+}
+
+function math() {
+  const m = Isle.deliver(model, limit),
+    d = Isle.probe(sample),
+    y = Isle.vote(stake),
+    L = Isle.ledgers({
+      rivals: ledgerState.rivalsUp ? [10, 10] : [8, 7],
+      minerPct: ledgerState.bucketPct,
+      reworkCost: ledgerState.reworkUp ? 190 : 120
+    });
+  const docs = [
+    `<p>整批超过 ${limit} ms 得 0 分，否则每答对一题得 1 分（假设验证者口径一致）。</p>
+    ${chart(['矿工', '答对', '耗时', '有效分', '份额'], m.cards.map((c, i) => [names[i], c.hit, c.ms + ' ms', m.scores[i], pct(m.shares[i])]))}
+    <p>小橘份额 = ${m.scores[0]} ÷ ${m.total} = ${pct(m.shares[0])}。</p>`,
+
+    `<p>预期输出为输入乘 2。任一题出错整批得 0 分；全对时速度分 = (500 − 耗时) ÷ 100，再归一化。</p>
+    ${chart(['矿工', '实现', '耗时', '有效分', '份额'], names.map((n, i) => [n, ['2*x', '背表{2,4,6}', 'x+x'][i], [400, 100, 300][i] + ' ms', d.scores[i], pct(d.shares[i])]))}`,
+
+    `<h3>1 · 原始权重矩阵</h3>${chart(['验证者 · 权益', ...colTitles], y.w.map((row, i) => [['A', 'B', 'C'][i] + ' · ' + pct(y.s[i]), ...row.map(pct)]))}
+    <h3>2 · 按列计算 κ = 0.5 支持上限</h3>
+    <p>每列从高到低累计有效权益，首次达到 ≥ 50% 时的权重即为该列上限。${
+      stake === 35 ? '薄荷的 100% 仅有 C 的 35%，加上 B 的 30% 共 65% 支持 ≥ 20%，故上限为 20%。' : 'C 单独持有 55% 有效权益，直接撑起薄荷的 100% 上限。'
+    }</p>
+    ${chart(['裁剪后', ...colTitles], [...y.clipped.map((r, i) => [['A', 'B', 'C'][i], ...r.map(pct)]), ['列上限', ...y.caps.map(pct)]], true)}
+    <h3>3 · 权益加权并统一归一化（总分 ${(Isle.sum(y.rank) * 100).toFixed(1)}）</h3>
+    ${chart(['矿工', '原始分', '裁剪后', '最终份额'], names.map((n, i) => [n, +(y.raw[i] * 100).toFixed(2), +(y.rank[i] * 100).toFixed(2), pct(y.shares[i])]))}`,
+
+    `<p>四本账逐项拆算（所有数字均为教学示例）：</p>
+    <ul>
+      <li><strong>矿工桶份额</strong>：${L.scores[0]} ÷ (${L.scores.join(' + ')}) = ${pct(L.minerShare)}</li>
+      <li><strong>协议 Alpha 分配</strong>：${L.poolAlpha} α × ${L.minerPct}% 桶 × ${pct(L.minerShare)} = <strong>${L.earnedAlpha.toFixed(2)} α</strong>（不等于 TAO）</li>
+      <li><strong>客户商业收支</strong>：服务收款 ${L.serviceRev} − 算力 ${L.computeCost} − 返工 ${L.reworkCost} − 支持 ${L.supportCost} = <strong>${
+      L.serviceMargin
+    }</strong>；客户另付 100 元归平台，矿工现金分成为「未知」。</li>
+    </ul>`,
+
+    `<p>保护期边界：<code>age &lt; immunity</code> 处于保护，<code>age &gt;= immunity</code> 已结束保护可被满员替换。</p>
+    ${chart(['节点', '经过区块', '仍在保护', '淘汰分'], candidates.map(c => [names[c.id], c.age, c.age < opsImmunity ? '是' : '否', c.score]))}
+    <p>快照排查要点：链上份额为 0 可能源于无请求(UID 7)、字段错(UID 12)或结算周期滞后(UID 41)，不能混为一谈。</p>`,
+
+    `<p>本题编号 ${seed}（${cfg.dir === 'lower' ? '误差越低越好' : '答对越多越好'}）。硬约束：耗时 ≤ ${cfg.ms} ms 且成本 ≤ ${cfg.cost} 点。</p>
+    ${chart(
+      ['矿工', cfg.dir === 'lower' ? '误差' : '答对', '耗时', '成本', '资格'],
+      cfg.opts.map((o, i) => [names[i], o.metric, o.ms + ' ms', o.cost + ' 点', cfg.feasible[i] ? '合格' : '超限'])
+    )}`
+  ];
+  popup('本关怎么算', docs[stage] + btn('sources', '查看协议依据与合规边界', 'sm'));
+}
+
+function help() {
+  popup(
+    '三分钟认识矿工岛',
+    `<p>矿工岛把 Bittensor 子网画成一片群岛。先通过「起点访谈」按你的背景推荐路线，再在同一组矿工上切换<strong>矿工、验证者、共识观察员、经济分析师、运维</strong>五种视角，最后把踩过的坑做成同伴也能复现的挑战卡。</p>
+    <h3>五大入口怎么用</h3>
+    <ul>
+      <li><strong>训练场</strong>：六关主线，每关改变一个条件，看见分数、权重与账本如何反转。</li>
+      <li><strong>起点访谈</strong>：三问一题定制专属培养单，零基础、程序员、研究员、Web3、产品、社区各有入口。</li>
+      <li><strong>实战工坊</strong>：改造赛（多目标帕累托优化）、合作沙盘《失约的字幕》、代码工坊、共创挑战。</li>
+      <li><strong>生态图鉴</strong>：系统四线图、24 张分层概念卡、Chutes/Synth/Affine 真实子网与七层奖励。</li>
+      <li><strong>成长地图</strong>：六维能力档案（独立首过与练习分开）、六条专长出口与可复算 JSON 导出。</li>
+    </ul>
+    <div class="row">${btn('interview', '30 秒定制我的起点', 'cta')}${btn('close', '直接体验第 1 关', 'secondary')}</div>`
+  );
+}
+
+function download(filename, source, type) {
+  const obj = URL.createObjectURL(new Blob([source], { type })),
+    el = document.createElement('a');
+  el.href = obj;
+  el.download = filename;
+  (dialog.open ? dialog : document.body).append(el);
+  el.click();
+  el.remove();
+  setTimeout(() => URL.revokeObjectURL(obj), 5000);
+}
+
+function copyText(text, label = '已复制到剪贴板') {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => toast(label),
+      () => toast('请手动全选复制上方卡片文本')
+    );
+  } else {
+    toast('请手动全选复制上方卡片文本');
+  }
+}
+
+function receipt() {
+  download(
+    'miner-isle.json',
+    JSON.stringify(
+      {
+        game: 'Miner Isle 2',
+        status: 'Local practice only. Unverified self-report.',
+        exported: new Date().toISOString(),
+        archetype: profile.plan?.archetypeId || 'direct',
+        track: (IsleData.tracks[profile.path] || IsleData.tracks[0]).name,
+        progress: Isle.levels.map((name, i) => ({
+          name,
+          passed: profile.done[i],
+          independentFirstPass: profile.first[i],
+          mistakes: profile.errors[i]
+        })),
+        lastTransferSeed: profile.lastSeed || null,
+        reviewAfter: profile.due ? new Date(profile.due).toISOString() : null,
+        codeCheck: profile.lab,
+        routes: profile.routes || {},
+        ugcChallenges: profile.ugcCreated || [],
+        ugcSolvedCount: (profile.ugcSolved || []).length,
+        currentExperiment: { level: stage + 1, limit, model, sample, stake, seed, passed }
+      },
+      null,
+      2
+    ),
+    'application/json'
+  );
+}
+
+function another() {
+  const now = Isle.contract(profile.seed);
+  do {
+    profile.seed = (profile.seed + 7919) % 100000;
+  } while (Isle.contract(profile.seed).winner === now.winner && Isle.contract(profile.seed).dir === now.dir);
+  save();
+  start(STAGE_COUNT - 1);
+}
+
+function focusPlay() {
+  if (innerWidth <= 760) $('#mission').scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
+}
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'probe') {
+    e.preventDefault();
+    updateProbe(Number($('#sample').value));
+    focusPlay();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'expr' && e.key === 'Enter') checkCode();
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  const rawV = b.dataset.v;
+  const v = Number(rawV);
+
+  switch (act) {
+    case 'pick':
+    case 'reason': {
+      if (act === 'pick') pick = v;
+      else reason = v;
+      b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(b === x)));
+      const submit = $('[data-act="run"]');
+      if (submit) submit.disabled = pick < 0 || (stage === STAGE_COUNT - 1 && reason < 0);
+      beep([420]);
+      break;
+    }
+    case 'run':
+      run();
+      focusPlay();
+      break;
+    case 'jump':
+      start(v);
+      break;
+    case 'another':
+      another();
+      break;
+    case 'home':
+      closePopup();
+      window.scrollTo(0, 0);
+      break;
+    case 'replay':
+      start(stage, seed);
+      break;
+    case 'relax':
+      limit = 800;
+      passed = false;
+      pick = -1;
+      outcome = '';
+      hint = false;
+      draw();
+      break;
+    case 'tighten':
+      limit = 300;
+      passed = false;
+      pick = -1;
+      outcome = '';
+      hint = false;
+      draw();
+      break;
+    case 'hide-guide':
+      profile.guideHidden = true;
+      save();
+      renderGuidebar();
+      break;
+
+    /* Interview actions */
+    case 'interview':
+      openInterview();
+      break;
+    case 'iv-preset': {
+      const p = IsleData.personaPresets.find(x => x.id === rawV);
+      if (p) {
+        iv = { ...iv, goal: p.goal, backgrounds: [...p.backgrounds], minutes: p.minutes, analogy: p.analogy };
+        openInterview();
+      }
+      break;
+    }
+    case 'iv-goal':
+      iv.goal = rawV;
+      openInterview();
+      break;
+    case 'iv-bg':
+      if (iv.backgrounds.includes(rawV)) iv.backgrounds = iv.backgrounds.filter(x => x !== rawV);
+      else iv.backgrounds.push(rawV);
+      openInterview();
+      break;
+    case 'iv-min':
+      iv.minutes = v;
+      openInterview();
+      break;
+    case 'iv-analogy':
+      iv.analogy = rawV;
+      openInterview();
+      break;
+    case 'iv-c500':
+      iv.calib500 = rawV;
+      openInterview();
+      break;
+    case 'iv-c800':
+      iv.calib800 = rawV;
+      openInterview();
+      break;
+    case 'iv-apply': {
+      const plan = Isle.recommendPlan(iv);
+      profile.plan = plan;
+      profile.analogy = plan.analogy;
+      profile.path = plan.recommendedTrack;
+      profile.guideHidden = false;
+      save();
+      if (plan.startTab === 'workshop') {
+        start(plan.startStage);
+        openWorkshop('coop');
+      } else {
+        start(plan.startStage);
+      }
+      toast(`已生成「${plan.archetypeName}」专属培养单`);
+      break;
+    }
+    case 'iv-challenge':
+      profile.plan = Isle.recommendPlan(iv);
+      save();
+      start(STAGE_COUNT - 1);
+      toast('直通陌生子网迁移挑战！');
+      break;
+
+    /* Stage 4 ledger stress toggles */
+    case 'ledger-rivals':
+      ledgerState.rivalsUp = !ledgerState.rivalsUp;
+      draw();
+      break;
+    case 'ledger-bucket':
+      ledgerState.bucketPct = ledgerState.bucketPct === 41 ? 35 : 41;
+      draw();
+      break;
+    case 'ledger-rework':
+      ledgerState.reworkUp = !ledgerState.reworkUp;
+      draw();
+      break;
+
+    /* Stage 5 mode & boundary toggles */
+    case 'ops-mode':
+      opsMode = v === 1 ? 'snapshot' : 'immunity';
+      passed = false;
+      pick = -1;
+      outcome = '';
+      hint = false;
+      draw();
+      break;
+    case 'ops-boundary':
+      opsImmunity = opsImmunity === 10800 ? 10801 : 10800;
+      passed = false;
+      pick = -1;
+      outcome = '';
+      draw();
+      break;
+
+    /* Workshop */
+    case 'workshop':
+    case 'sail':
+      openWorkshop('sail');
+      break;
+    case 'lab':
+      openWorkshop('lab');
+      break;
+    case 'ws-open':
+    case 'ws-tab':
+      openWorkshop(rawV);
+      break;
+    case 'hull':
+      hull = v;
+      routeMsg = '';
+      paintWorkshop();
+      break;
+    case 'part':
+      if (parts.includes(v)) parts = parts.filter(n => n !== v);
+      else if (parts.length < 2) parts.push(v);
+      else {
+        routeMsg = '两张卡已装满，先点一张已选卡卸下。';
+        paintWorkshop();
+        break;
+      }
+      routeMsg = '';
+      paintWorkshop();
+      break;
+    case 'launch':
+      launch();
+      break;
+    case 'new-route': {
+      let next = routeNum,
+        goal;
+      do {
+        next = (next + 7919) % 100000;
+        goal = Isle.voyage(next);
+      } while (goal.hit === route.hit && goal.cost === route.cost && goal.ms === route.ms);
+      setRoute(next);
+      break;
+    }
+    case 'load-route': {
+      const input = $('#route-id');
+      if (input.reportValidity()) setRoute(Number(input.value));
+      break;
+    }
+    case 'copy-sail':
+      copyText(buildSailShareText(), '已复制不泄底改造赛战报');
+      break;
+
+    /* Co-op actions */
+    case 'coop-round':
+      coop.round = v;
+      paintWorkshop();
+      break;
+    case 'coop-r1-env': {
+      const [ms, cost] = rawV.split(',').map(Number);
+      coop.r1Ms = ms;
+      coop.r1Cost = cost;
+      coop.r1Pick = -1;
+      coop.r1Checked = false;
+      paintWorkshop();
+      break;
+    }
+    case 'coop-r1-pick':
+      coop.r1Pick = v;
+      coop.r1Checked = false;
+      paintWorkshop();
+      break;
+    case 'coop-r1-check':
+      coop.r1Checked = true;
+      beep();
+      paintWorkshop();
+      break;
+    case 'coop-r2-probe':
+      if (coop.r2Probes.includes(v)) coop.r2Probes = coop.r2Probes.filter(x => x !== v);
+      else if (coop.r2Probes.length < 2) coop.r2Probes.push(v);
+      coop.r2Checked = false;
+      paintWorkshop();
+      break;
+    case 'coop-r2-check':
+      coop.r2Checked = true;
+      beep();
+      paintWorkshop();
+      break;
+    case 'coop-r3-stake':
+      coop.r3Stake = v;
+      paintWorkshop();
+      break;
+    case 'coop-r3-pick':
+      coop.r3MissingPick = v;
+      coop.r3Checked = false;
+      paintWorkshop();
+      break;
+    case 'coop-r3-check':
+      coop.r3Checked = true;
+      beep();
+      paintWorkshop();
+      break;
+    case 'coop-r4-pay':
+      coop.r4PayPick = v;
+      coop.r4Checked = false;
+      paintWorkshop();
+      break;
+    case 'coop-r4-jit':
+      coop.r4JitterPick = v;
+      coop.r4Checked = false;
+      paintWorkshop();
+      break;
+    case 'coop-r4-check':
+      coop.r4Checked = true;
+      beep();
+      paintWorkshop();
+      break;
+
+    /* UGC actions */
+    case 'ugc-preset':
+      ugcActive = Isle.validateChallenge(IsleData.sampleChallenges[v]);
+      ugcPick = -1;
+      ugcRes = null;
+      paintWorkshop();
+      break;
+    case 'ugc-load':
+      try {
+        ugcActive = Isle.decodeChallenge($('#ugc-import').value);
+        ugcPick = -1;
+        ugcRes = null;
+        ugcErr = '';
+        toast('已载入离线挑战卡');
+      } catch (err) {
+        toast(err.message);
+      }
+      paintWorkshop();
+      break;
+    case 'ugc-pick':
+      ugcPick = v;
+      ugcRes = null;
+      paintWorkshop();
+      break;
+    case 'ugc-solve':
+      if (ugcActive && ugcPick >= 0) {
+        ugcRes = Isle.evaluateChallenge(ugcActive, ugcPick);
+        if (ugcRes.ok) {
+          const code = Isle.encodeChallenge(ugcActive);
+          profile.ugcSolved ||= [];
+          if (!profile.ugcSolved.includes(code)) {
+            profile.ugcSolved.push(code);
+            save();
+          }
+          beep();
+        } else {
+          beep([294, 196]);
+        }
+        paintWorkshop();
+      }
+      break;
+    case 'ugc-create':
+      try {
+        const card = {
+          title: $('#u-title').value,
+          task: $('#u-task').value,
+          dir: $('#u-dir').value,
+          limitMs: Number($('#u-ms').value),
+          limitCost: Number($('#u-cost').value),
+          flawNote: $('#u-flaw').value,
+          opts: [0, 1, 2].map(i => ({
+            name: $(`#u-n${i}`).value,
+            metric: Number($(`#u-m${i}`).value),
+            ms: Number($(`#u-t${i}`).value),
+            cost: Number($(`#u-c${i}`).value)
+          }))
+        };
+        const code = Isle.encodeChallenge(card);
+        ugcCodeOut = code;
+        ugcErr = '';
+        profile.ugcCreated ||= [];
+        if (!profile.ugcCreated.includes(code)) {
+          profile.ugcCreated.push(code);
+          save();
+        }
+        beep();
+        toast('挑战卡校验通过，已生成离线挑战码！');
+      } catch (err) {
+        ugcErr = err.message;
+        beep([294, 196]);
+      }
+      paintWorkshop();
+      break;
+    case 'ugc-copy':
+      copyText(ugcCodeOut, '已复制离线挑战码');
+      break;
+    case 'ugc-play-own':
+      if (ugcCodeOut) {
+        ugcActive = Isle.decodeChallenge(ugcCodeOut);
+        ugcPick = -1;
+        ugcRes = null;
+        paintWorkshop();
+      }
+      break;
+
+    /* Atlas */
+    case 'atlas':
+      openAtlas('system');
+      break;
+    case 'atlas-rewards':
+      openAtlas('rewards');
+      break;
+    case 'atlas-tab':
+      atlasTab = rawV;
+      openAtlas(atlasTab);
+      break;
+    case 'concept-tier':
+      conceptFilter = rawV;
+      paintAtlas();
+      break;
+
+    /* Map & tracks */
+    case 'map':
+      openMap();
+      break;
+    case 'path':
+      profile.path = v;
+      save();
+      openMap();
+      break;
+    case 'track-go': {
+      const tr = IsleData.tracks[v] || IsleData.tracks[0];
+      if (tr.action === 'lab') openWorkshop('lab');
+      else if (tr.action === 'coop') openWorkshop('coop');
+      else if (tr.action === 'ugc') openWorkshop('ugc');
+      else if (tr.action === 'atlas') openAtlas('subnets');
+      else start(tr.target);
+      break;
+    }
+    case 'copy-map':
+      copyText(
+        `【矿工岛 · 成长卡片】已完成 ${count()}/${STAGE_COUNT} 项核心能力（独立首过 ${profile.first.filter(x => x === true).length} 项）｜改造赛 ${
+          Object.keys(profile.routes || {}).length
+        } 条航线｜共创挑战 ${profile.ugcCreated.length} 张`,
+        '已复制成长分享卡'
+      );
+      break;
+
+    /* Lab & common */
+    case 'check':
+      checkCode();
+      break;
+    case 'download':
+      if (checkCode()) download('miner.py', program(), 'text/x-python');
+      break;
+    case 'receipt':
+      receipt();
+      break;
+    case 'close':
+      closePopup();
+      break;
+    case 'help':
+      help();
+      break;
+    case 'math':
+      if (!passed && stage === 2) useHelp();
+      math();
+      break;
+    case 'sources':
+      sources();
+      break;
+    case 'sound':
+      muted = !muted;
+      beep([523, 659]);
+      $('#sound').innerHTML = ico(muted ? 'mute' : 'sound');
+      $('#sound').setAttribute('aria-label', muted ? '开启音效' : '关闭音效');
+      break;
+    case 'hint':
+      useHelp();
+      hint = !hint;
+      panel();
+      if (hint) $('.coach')?.scrollIntoView({ block: 'nearest' });
+      break;
+    case 'next':
+      if (stage === STAGE_COUNT - 1) openMap();
+      else start(stage + 1);
+      break;
+    case 'random': {
+      let n = 7 + Math.floor(Math.random() * 91);
+      if (n === Number($('#sample').value)) n++;
+      $('#sample').value = n;
+      break;
+    }
+    case 'stress':
+      stake = v;
+      outcome = consensusText();
+      since = performance.now();
+      beep([392, 523]);
+      draw();
+      break;
+  }
+});
+
+if (guest) $('footer span').innerHTML = ico('shield') + '访客试玩 · 刷新即重置 · 无真实资金或代币承诺';
+
+start(0);
+
+// Support offline deep links: ?route=78109 or ?challenge=MI1-...
+if (params.has('route')) {
+  const n = Number(params.get('route'));
+  if (Number.isInteger(n) && n >= 0 && n <= 99999) {
+    setRoute(n);
+    openWorkshop('sail');
+  }
+} else if (params.has('challenge')) {
+  try {
+    ugcActive = Isle.decodeChallenge(params.get('challenge'));
+    openWorkshop('ugc');
+  } catch {}
+}
+</script>
+</body>
+</html>
