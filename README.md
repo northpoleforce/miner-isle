@@ -1,7 +1,7 @@
 # 矿工岛 · Miner Isle
 
 **先用 1 分钟友好引导与动态概念小剧场看懂 Bittensor，再在轻游戏像素群岛与社区共创飞轮中亲手拨动规则、验证真学会。**  
-一款零依赖离线运行的游戏化 Bittensor Mining 与生态学习指南（**v3.0**），参加 **Proof of Intelligence · 深圳站** 赛道二「工具与基础设施」重点推荐方向。
+一款零依赖离线运行的游戏化 Bittensor Mining 与生态学习指南（**v3.1**），参加 **Proof of Intelligence · 深圳站** 赛道二「工具与基础设施」重点推荐方向。
 
 ![矿工岛主界面与个性化引导](assets/preview.png)
 
@@ -75,7 +75,7 @@
 需安装 Python 3.10+ 与 Node.js 18+：
 
 ```sh
-# 1. 构建零依赖单文件离线版 output/Miner-Isle.html
+# 1. 构建零依赖单文件离线版 output/Miner-Isle.html、内容哈希指纹、version.json 与交付包
 python3 build.py
 
 # 2. 运行确定性规则单元测试（涵盖 6 关、10,000 组双向合约、Yuma、四本账、访谈分流、UGC 校验与改造赛）

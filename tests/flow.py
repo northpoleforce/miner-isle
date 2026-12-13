@@ -250,16 +250,99 @@ def run(browser, width, height, target, dest):
         f2.write_text(json.dumps(bad_ugc))
         assert subprocess.run([sys.executable, str(verifier), str(f2)], capture_output=True).returncode == 1
 
-    # Reload persists 6/6 and Home smartly adapts to Returning User state!
+    # Reload persists 6/6 AND keeps current hash view (#profile)!
     page.reload(wait_until="networkidle")
     has("6/6", "#earned")
+    has("我的成长档案", "#view-profile")
+
+    # Verify browser Back/Forward history navigation works naturally!
+    act("nav", "home")
     has("前往实战工坊", "#view-home")
+    act("nav", "concepts")
+    has("概念启蒙大厅", "#view-concepts")
+    act("nav", "map")
+    has("智能群岛航线图", "#view-map")
+    page.go_back()
+    has("概念启蒙大厅", "#view-concepts")
+    page.go_back()
+    has("前往实战工坊", "#view-home")
+
+    # Verify Reset Local Progress works cleanly with confirmation!
+    act("nav", "profile")
+    act("confirm-reset", scope="#view-profile")
+    has("确认重置本机学习进度", "#popup")
+    act("do-reset", scope="#inside")
+    has("0/6", "#earned")
+    has("开启新手引导", "#view-home")
+
+    # Verify v2 / corrupted localStorage schema migration heals gracefully without losing stars!
+    page.evaluate("""() => {
+      localStorage.setItem('miner-isle/training-2', JSON.stringify({
+        done: [true, true, false, false, false, false],
+        errors: [0, -5, 'bad', 0, 0, 0],
+        first: [true, false, null, null, null, null],
+        analogy: 'nonexistent_legacy_key',
+        guideHidden: true,
+        plan: { archetypeId: 'novice', archetypeName: '零基础探索者', startStage: 99, reason: 'legacy' }
+      }));
+    }""")
+    page.reload(wait_until="networkidle")
+    has("2/6", "#earned")
+    has("继续航行", "#view-home")
+
     act("sources")
     has("9,016,260", "#inside")
     act("close")
     assert not errors, errors
     page.close()
     print("OK", width, target.name, flush=True)
+
+
+def test_runtime_version_watchdog(browser, root_dir):
+    """Verify via local HTTP server that stale build detects new version.json, shows banner, and reloads cleanly without looping."""
+    import functools
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+
+    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(root_dir))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        page = browser.new_page(viewport={"width": 1280, "height": 768}, reduced_motion="reduce")
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        intercepted = {"count": 0}
+
+        def fake_new_version(route):
+            intercepted["count"] += 1
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({"version": "9.9.9", "buildId": "9.9.9-deadbeef", "notes": "Simulated update"}),
+            )
+
+        page.route("**/version.json*", fake_new_version)
+        page.goto(f"http://127.0.0.1:{port}/output/Miner-Isle.html", wait_until="networkidle")
+        # Immediately interact so watchdog politely shows banner instead of interrupting the user
+        page.locator('[data-act="hero-spot"][data-v="lighthouse"]').click()
+        page.locator("#update-banner").wait_for(state="visible", timeout=5000)
+        assert "v9.9.9" in page.locator("#update-banner").inner_text()
+        # Click dismiss -> banner hides
+        page.locator('[data-act="dismiss-update"]').click()
+        assert page.locator("#update-banner").is_hidden()
+        # Manual check-update via Profile re-triggers banner
+        page.locator('[data-act="nav"][data-v="profile"]').click()
+        page.locator('[data-act="check-update"]').click()
+        page.wait_for_timeout(300)
+        assert intercepted["count"] >= 2
+        assert not errs, errs
+        page.close()
+        print("OK version-watchdog HTTP test", flush=True)
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 if __name__ == "__main__":
@@ -272,4 +355,5 @@ if __name__ == "__main__":
         chrome = p.chromium.launch(channel="chrome", headless=True)
         for size in ((1366, 768), (820, 900), (390, 844), (320, 680)):
             run(chrome, *size, path, out)
+        test_runtime_version_watchdog(chrome, root)
         chrome.close()

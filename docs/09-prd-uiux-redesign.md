@@ -1,6 +1,6 @@
 # 09 · 产品需求分析与 UI/UX 交互设计规范｜从“打开即做题”到“概念引入 + 轻游戏框架”重构方案
 
-> **文档状态**：v3.0 正式落地（已严格按本规范完成前端重构，并通过 10 项确定性单测、`verify.py` 独立复核及 1366 / 820 / 390 / 320px 四视口端到端测试）  
+> **文档状态**：v3.1.0 正式落地（含极简首页 + 概念启蒙 + 轻游戏沙盒 + 长期版本自动更新、零缓存撕裂、历史路由与存档迁移工程架构，已通过 10 项单测、四视口 E2E 与 HTTP 热更新哨兵全量验证）  
 > **核心触发反馈**：*“打开首页就是做题，很讨厌做题，应该先有基础概念知识的引入，可以建立简单的游戏框架。需要有友好简单完善的用户引导，首页尽可能简洁，可以有按钮和导航，界面衔接要自然有逻辑，用户友好。”*  
 > **配套前置文档**：[01 系统全景](01-bittensor-overview.md) · [02 入门访谈与分流](02-onboarding-personalization.md) · [03 知识地图](03-curriculum-knowledge-map.md) · [05 游戏机制](05-game-mechanics-community-growth.md)
 
@@ -425,4 +425,36 @@ stateDiagram-v2
 | [style.css](../style.css) | 升级极简首页 Hero 排版、引导步进器样式、概念剧场与分层词卡、群岛总览航线卡片、去 Radio 化的装备/沙盒指令卡、全页式实战工坊与档案布局及四视口响应式 |
 | [app.js](../app.js) | 引入轻量前端视图路由器（支持状态切换、深链解析与顶栏激活同步）、首页像素热区交互、4 步新手引导状态机、概念启蒙全页渲染、群岛地图与六岛沙盒化四拍渲染 |
 | [engine.js](../engine.js) & [verify.py](../verify.py) | **保持纯函数数学内核零破坏**；仅视需要为简化引导入口补充映射辅助函数，确保外部复核协议 100% 向后兼容 |
-| [tests/flow.py](../tests/flow.py) & [build.py](../build.py) | 更新 Playwright 四视口端到端测试覆盖新首页 → 引导 → 概念启蒙 → 群岛地图 → 六岛沙盒 → 实战工坊 → 成长档案全动线，并重新构建 `output/Miner-Isle.html` |
+| [tests/flow.py](../tests/flow.py) & [build.py](../build.py) | 更新 Playwright 四视口端到端测试覆盖新首页 → 引导 → 概念启蒙 → 群岛地图 → 六岛沙盒 → 实战工坊 → 成长档案 → 浏览器前进/后退 → 存档迁移 → HTTP 跨版本更新哨兵，并由 `build.py` 自动化生成带内容哈希的单文件、版本清单 `version.json` 与交付包 |
+
+---
+
+## 八、长期运维架构：彻底根治“浏览器旧版本不更新”与潜在工程隐患（v3.1.0）
+
+针对 Web 应用长期演进中最致命的四类隐患，v3.1.0 建立了四道彼此独立、互为兜底的纵深防御体系：
+
+### 8.1 单一版本源与自动化内容哈希构建（防人工漏更）
+- 根目录 [VERSION](../VERSION) 作为唯一语义化版本源；[build.py](../build.py) 每次构建自动计算全部前端源文件的 SHA-256 短哈希，生成完全幂等的 `buildId`（如 `3.1.0-<8位hash>`），自动写入：
+  1. `<meta name="miner-isle-build" content="<buildId>">`（供运行时比对）；
+  2. [index.html](../index.html) 各外链资源的独立文件指纹 `?h=<sha8>`（模块化部署永不缓存撕裂）；
+  3. 仅 ~160 B 的 [version.json](../version.json) 清单（供线上运行时探测）；
+  4. 线上主入口原子自包含单文件 [output/Miner-Isle.html](../output/Miner-Isle.html)（压缩仅 ~80 KB，1 次 HTTP 请求交付全部 HTML/CSS/JS，彻底消除跨国多文件瀑布流与新 HTML 混配旧 JS 白屏）。
+
+### 8.2 运行时版本哨兵（Runtime Version Watchdog）
+HTTP 缓存头只能被动管“新导航”，无法管“已打开的旧 Tab / 手机后台恢复 / BFCache / 微信激进磁盘缓存”。因此内置主动探测哨兵：
+- **协议隔离**：仅在 `http:` / `https:` 下运行，`file://` 本地离线打开零网络请求、零报错。
+- **克制触发**：启动后 1.5s、`visibilitychange` 切回前台（60s 防抖）、`pageshow` BFCache 恢复、以及「成长档案 → 检查更新」手动触发，请求 `version.json?_=<timestamp>`（`cache: 'no-store'`）穿透所有浏览器、CDN 与运营商缓存。
+- **双模式无损体验**：
+  - 若刚进入页面 3.5 秒内且用户**尚未发生任何交互**（典型旧缓存恢复场景），经 `sessionStorage` 30 秒防死循环熔断检查后，自动携带临时 `?_v=<newBuildId>` 穿透代理缓存刷新到最新版，启动后自动用 `history.replaceState` 洗净地址栏；
+  - 若用户已开始浏览或填表单，绝不粗暴打断，而是在顶部温柔浮现 **`#update-banner`** 提示条，由用户决定「立即刷新到最新版」或「稍后再说」，且刷新前自动落盘本地进度。
+
+### 8.3 Nginx + Cloudflare 边缘防陈旧分层缓存
+- `/miner-isle` 无斜杠 301 重定向严格保留查询参数（`$is_args$args`）；
+- `version.json` 下发 `Cache-Control: no-store, no-cache, must-revalidate` + `CDN-Cache-Control: no-store` + `Cloudflare-CDN-Cache-Control: no-store`；
+- HTML 与目录入口下发 `Cache-Control: no-cache, must-revalidate` + `CDN-Cache-Control: no-store` + `Cloudflare-CDN-Cache-Control: no-store`；
+- 静态附件（PNG/SVG/PDF/ZIP）与带哈希外链长缓存，兼顾秒开速度与发版零延迟。
+
+### 8.4 浏览器历史路由、旧内核兼容与无损存档迁移
+- **Hash 历史路由**：所有视图与工坊子页同步至 `#home` / `#concepts` / `#map` / `#island/1..6` / `#workshop/sail..ugc` / `#profile`，完整支持浏览器前进/后退、刷新不丢当前页与直接复制分享当前页面（兼容 `file://` 与 HTTPS）。
+- **无损 Schema 迁移与重置**：引入 `schemaVersion: 3` 与 `migrateProfile()` 清洗函数，兼容 v1/v2 老存档并自愈损坏字段；在「成长档案」兑现 `docs/02` 承诺，提供当前构建号显示、一键「检查更新」与带二次确认的「重置本机进度」。
+- **老旧浏览器（Android 微信 Chrome 78 / 旧 Safari）兼容**：代码库 0 处 ES2020+ 语法残留，补齐 CSS 现代函数标准回退与 `<dialog>` 非原生降级弹窗，并配备 `<noscript>` 与全局 `window.onerror` 容错横幅。

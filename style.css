@@ -54,7 +54,52 @@ img, canvas { image-rendering: pixelated; }
 .wrap { width: 94%; max-width: 1200px; margin-left: auto; margin-right: auto; }
 .app-main { flex: 1; padding: 24px 0 12px; }
 .view { animation: viewIn .22s ease-out; }
-.view[hidden], .onboarding-shell[hidden] { display: none !important; }
+.view[hidden], .onboarding-shell[hidden], .update-banner[hidden] { display: none !important; }
+
+/* Runtime Version Update Banner */
+.update-banner {
+  background: #193954;
+  color: #f4fffd;
+  border-bottom: 2px solid #ffba3e;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.update-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.update-inner strong { color: #ffda62; }
+.update-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.update-btn {
+  background: #ffba3e;
+  color: #132f4b;
+  border: 1.5px solid #fff3cf;
+  border-radius: 9px;
+  padding: 5px 13px;
+  font-size: 13.5px;
+  font-weight: 850;
+}
+.update-btn:hover { background: #ffd273; color: #132f4b; }
+.update-dismiss {
+  color: #c8e3ec;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.update-dismiss:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.danger-sm {
+  border-color: #d98e7b;
+  color: #9e2d1a;
+  background: #fff7f5;
+}
+.danger-sm:hover:not(:disabled) {
+  border-color: #b13925;
+  background: #ffeae4;
+  color: #8c200e;
+}
 @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ==================== HEADER & 4+1 NAVIGATION ==================== */

@@ -61,40 +61,112 @@ const day = 86400000;
 const params = new URLSearchParams(location.search);
 const guest = params.has('demo');
 
-const STAGE_COUNT = 6;
-let profile = {
-  done: Array(STAGE_COUNT).fill(false),
-  errors: Array(STAGE_COUNT).fill(0),
-  first: Array(STAGE_COUNT).fill(null),
-  path: 0,
-  seed: 214,
-  delay: 0,
-  due: 0,
-  lab: false,
-  analogy: 'subtitle',
-  onboarded: false,
-  quickProfile: 'curious',
-  plan: null,
-  routes: {},
-  coopBadges: [],
-  ugcCreated: [],
-  ugcSolved: []
-};
+const buildMetaEl = document.querySelector('meta[name="miner-isle-build"]');
+const CURRENT_BUILD = (buildMetaEl && buildMetaEl.getAttribute('content')) || '3.1.0-dev';
+const APP_VERSION = CURRENT_BUILD.split('-')[0] || '3.1.0';
+const RELOAD_GUARD_KEY = 'miner-isle/update-reload-guard';
+const BOOT_TS = Date.now();
+let hasUserInteracted = false;
+let lastVersionCheck = 0;
+let pendingRemoteVersion = null;
+let dismissedBuildId = '';
 
+// Clean temporary cache-buster ?_v=... from address bar right after a version-triggered reload.
+(function cleanVersionQuery() {
+  try {
+    if (params.has('_v') && window.history && typeof window.history.replaceState === 'function') {
+      const clean = new URLSearchParams(location.search);
+      clean.delete('_v');
+      const qs = clean.toString();
+      const target = location.pathname + (qs ? '?' + qs : '') + location.hash;
+      window.history.replaceState(null, '', target);
+    }
+  } catch (err) {}
+})();
+
+function markInteracted() {
+  hasUserInteracted = true;
+}
+document.addEventListener('pointerdown', markInteracted, { once: true, passive: true });
+document.addEventListener('keydown', markInteracted, { once: true, passive: true });
+
+const STAGE_COUNT = 6;
+const PROFILE_SCHEMA_VERSION = 3;
+
+function createDefaultProfile() {
+  return {
+    schemaVersion: PROFILE_SCHEMA_VERSION,
+    done: Array(STAGE_COUNT).fill(false),
+    errors: Array(STAGE_COUNT).fill(0),
+    first: Array(STAGE_COUNT).fill(null),
+    path: 0,
+    seed: 214,
+    delay: 0,
+    due: 0,
+    lab: false,
+    analogy: 'subtitle',
+    onboarded: false,
+    quickProfile: 'curious',
+    plan: null,
+    routes: {},
+    coopBadges: [],
+    ugcCreated: [],
+    ugcSolved: []
+  };
+}
+
+function migrateProfile(raw) {
+  const base = createDefaultProfile();
+  if (!raw || typeof raw !== 'object') return base;
+  if (Array.isArray(raw.done) && raw.done.length === STAGE_COUNT) {
+    base.done = raw.done.map(Boolean);
+  }
+  if (Array.isArray(raw.errors) && raw.errors.length === STAGE_COUNT) {
+    base.errors = raw.errors.map(n => (Number.isInteger(n) && n >= 0 ? n : 0));
+  }
+  if (Array.isArray(raw.first) && raw.first.length === STAGE_COUNT) {
+    base.first = raw.first.map(x => (x === true ? true : x === false ? false : null));
+  }
+  if (Number.isInteger(raw.path) && raw.path >= 0 && raw.path < IsleData.tracks.length) base.path = raw.path;
+  if (Number.isInteger(raw.seed) && raw.seed >= 0 && raw.seed <= 99999) base.seed = raw.seed;
+  if (Number.isInteger(raw.delay) && raw.delay >= 0 && raw.delay <= 2) base.delay = raw.delay;
+  if (typeof raw.due === 'number' && Number.isFinite(raw.due) && raw.due >= 0) base.due = raw.due;
+  if (Number.isInteger(raw.lastSeed) && raw.lastSeed >= 0 && raw.lastSeed <= 99999) base.lastSeed = raw.lastSeed;
+  base.lab = Boolean(raw.lab);
+  if (typeof raw.analogy === 'string' && IsleData.analogies[raw.analogy]) base.analogy = raw.analogy;
+  if (typeof raw.quickProfile === 'string' && IsleData.quickProfiles.some(q => q.id === raw.quickProfile)) {
+    base.quickProfile = raw.quickProfile;
+  }
+  if (raw.plan && typeof raw.plan === 'object' && Number.isInteger(raw.plan.startStage)) {
+    const safeStage = Math.max(0, Math.min(STAGE_COUNT - 1, raw.plan.startStage));
+    base.plan = Object.assign({}, raw.plan, { startStage: safeStage });
+  }
+  if (raw.routes && typeof raw.routes === 'object' && !Array.isArray(raw.routes)) {
+    const cleanRoutes = {};
+    Object.keys(raw.routes).forEach(k => {
+      const r = raw.routes[k];
+      if (r && Array.isArray(r.builds) && typeof r.speed === 'number' && typeof r.cost === 'number') {
+        cleanRoutes[k] = { builds: r.builds.filter(b => typeof b === 'string'), speed: r.speed, cost: r.cost };
+      }
+    });
+    base.routes = cleanRoutes;
+  }
+  if (Array.isArray(raw.coopBadges)) base.coopBadges = raw.coopBadges.filter(x => typeof x === 'string');
+  if (Array.isArray(raw.ugcCreated)) base.ugcCreated = raw.ugcCreated.filter(x => typeof x === 'string');
+  if (Array.isArray(raw.ugcSolved)) base.ugcSolved = raw.ugcSolved.filter(x => typeof x === 'string');
+  // Seamless v2 -> v3 migration: returning users who already completed stages or had a plan count as onboarded.
+  base.onboarded = Boolean(raw.onboarded || base.plan || base.done.some(Boolean));
+  base.schemaVersion = PROFILE_SCHEMA_VERSION;
+  return base;
+}
+
+let profile = createDefaultProfile();
 try {
   const saved = !guest && JSON.parse(localStorage.getItem(storageKey));
-  if (
-    saved &&
-    saved.done &&
-    saved.done.length === STAGE_COUNT &&
-    saved.errors &&
-    saved.errors.length === STAGE_COUNT &&
-    saved.first &&
-    saved.first.length === STAGE_COUNT
-  ) {
-    Object.assign(profile, saved);
-  }
-} catch {}
+  if (saved) profile = migrateProfile(saved);
+} catch (err) {
+  profile = createDefaultProfile();
+}
 
 let silent = false;
 function save() {
@@ -334,12 +406,175 @@ function renderActiveView() {
   redrawCanvas();
 }
 
-function navigate(view, { scroll = true } = {}) {
+let syncingHash = false;
+
+function buildRouteHash() {
+  if (ui.view === 'home') return '#home';
+  if (ui.view === 'concepts') return '#concepts';
+  if (ui.view === 'map') return '#map';
+  if (ui.view === 'stage') return '#island/' + (stage + 1);
+  if (ui.view === 'workshop') return '#workshop/' + (ui.workshopTab || 'sail');
+  if (ui.view === 'profile') return '#profile';
+  return '#home';
+}
+
+function syncRouteHash(replace) {
+  try {
+    const nextHash = buildRouteHash();
+    if (location.hash === nextHash) return;
+    syncingHash = true;
+    if (replace && window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, '', location.pathname + location.search + nextHash);
+    } else {
+      location.hash = nextHash;
+    }
+    setTimeout(function () {
+      syncingHash = false;
+    }, 0);
+  } catch (err) {
+    syncingHash = false;
+  }
+}
+
+function applyHashRoute(hashStr) {
+  const clean = String(hashStr || '').replace(/^#\/?/, '').trim();
+  if (!clean || clean === 'home') {
+    navigate('home', { scroll: true, pushHash: false });
+    return true;
+  }
+  if (clean === 'concepts' || clean === 'map' || clean === 'profile') {
+    navigate(clean, { scroll: true, pushHash: false });
+    return true;
+  }
+  const isleMatch = /^island\/([1-6])$/.exec(clean);
+  if (isleMatch) {
+    startIsland(Number(isleMatch[1]) - 1, profile.seed, { pushHash: false });
+    return true;
+  }
+  const wsMatch = /^workshop(?:\/(sail|coop|lab|ugc))?$/.exec(clean);
+  if (wsMatch) {
+    ui.workshopTab = wsMatch[1] || 'sail';
+    navigate('workshop', { scroll: true, pushHash: false });
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('hashchange', function () {
+  if (syncingHash) return;
+  ui.onboardingOpen = false;
+  applyHashRoute(location.hash);
+});
+
+function navigate(view, opts) {
+  const scroll = !opts || opts.scroll !== false;
+  const pushHash = !opts || opts.pushHash !== false;
+  const replaceHash = Boolean(opts && opts.replaceHash);
   ui.view = view;
   closePopup();
   renderActiveView();
-  if (scroll) window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+  if (pushHash) syncRouteHash(replaceHash);
+  if (scroll) window.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
 }
+
+/* ==================== RUNTIME VERSION WATCHDOG (LONG-TERM ANTI-STALE) ==================== */
+function renderUpdateBanner() {
+  const bar = $('#update-banner');
+  if (!bar) return;
+  if (!pendingRemoteVersion || pendingRemoteVersion.buildId === dismissedBuildId) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  bar.hidden = false;
+  bar.innerHTML = `<div class="wrap update-inner">
+    <div><strong>✨ 发现矿工岛新版本 v${esc(pendingRemoteVersion.version)}</strong> · 当前页面为旧缓存（v${esc(
+      APP_VERSION
+    )}），刷新后即可体验最新功能，本地学习进度不会丢失。</div>
+    <div class="update-acts">
+      <button type="button" class="update-btn" data-act="apply-update">立即刷新到最新版</button>
+      <button type="button" class="update-dismiss" data-act="dismiss-update">稍后再说</button>
+    </div>
+  </div>`;
+}
+
+function canAutoReloadFor(buildId) {
+  try {
+    const raw = sessionStorage.getItem(RELOAD_GUARD_KEY);
+    if (!raw) return true;
+    const prev = JSON.parse(raw);
+    if (prev && prev.buildId === buildId && Date.now() - Number(prev.at || 0) < 30000) return false;
+  } catch (err) {}
+  return true;
+}
+
+function recordReloadGuard(buildId) {
+  try {
+    sessionStorage.setItem(RELOAD_GUARD_KEY, JSON.stringify({ buildId: buildId, at: Date.now() }));
+  } catch (err) {}
+}
+
+function reloadToBuild(buildId) {
+  save();
+  recordReloadGuard(buildId);
+  try {
+    const nextParams = new URLSearchParams(location.search);
+    nextParams.set('_v', buildId);
+    const nextUrl = location.pathname + '?' + nextParams.toString() + buildRouteHash();
+    location.replace(nextUrl);
+  } catch (err) {
+    location.reload();
+  }
+}
+
+function checkForUpdates(opts) {
+  const force = Boolean(opts && opts.force);
+  const manual = Boolean(opts && opts.manual);
+  if (!force && location.protocol !== 'http:' && location.protocol !== 'https:') {
+    if (manual) toast('当前为离线本地文件模式（v' + APP_VERSION + '）');
+    return;
+  }
+  if (!force && Date.now() - lastVersionCheck < 60000) return;
+  if (typeof window.fetch !== 'function') return;
+  lastVersionCheck = Date.now();
+
+  const url = 'version.json?_=' + Date.now();
+  fetch(url, { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || typeof data.buildId !== 'string') return;
+      if (data.buildId !== CURRENT_BUILD) {
+        pendingRemoteVersion = {
+          version: String(data.version || data.buildId.split('-')[0]),
+          buildId: data.buildId,
+          notes: String(data.notes || '')
+        };
+        if (manual) dismissedBuildId = '';
+        // Smart silent upgrade ONLY during initial 3.5s before user has interacted (recovers stale cache/BFCache).
+        if (!manual && !hasUserInteracted && Date.now() - BOOT_TS < 3500 && canAutoReloadFor(data.buildId)) {
+          reloadToBuild(data.buildId);
+          return;
+        }
+        renderUpdateBanner();
+        if (manual) toast('发现新版本 v' + pendingRemoteVersion.version + '，可点击顶部横幅更新');
+      } else if (manual) {
+        toast('当前已是最新版本 v' + APP_VERSION + ' (' + CURRENT_BUILD + ')');
+      }
+    })
+    .catch(function () {
+      if (manual) toast('暂时无法连接版本检查接口，可稍后重试');
+    });
+}
+
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') checkForUpdates({ force: false });
+});
+window.addEventListener('pageshow', function (ev) {
+  if (ev && ev.persisted) checkForUpdates({ force: true });
+});
 
 /* ==================== VIEW 1: MINIMALIST HOME (欢迎港) ==================== */
 function renderHome() {
@@ -840,7 +1075,7 @@ const chart = (headers, rows, lastRow = false) =>
     .map((row, i) => `<tr class="${lastRow && i === rows.length - 1 ? 'hot' : ''}">${row.map(c => `<td>${c}</td>`).join('')}</tr>`)
     .join('')}</tbody></table>`;
 
-function startIsland(i, number = profile.seed) {
+function startIsland(i, number = profile.seed, navOpts) {
   stage = Math.max(0, Math.min(STAGE_COUNT - 1, i));
   limit = 500;
   pick = -1;
@@ -860,7 +1095,7 @@ function startIsland(i, number = profile.seed) {
   attempts = 0;
   replayed = false;
   revealed = false;
-  navigate('stage');
+  navigate('stage', navOpts);
 }
 
 function renderStage() {
@@ -1948,9 +2183,21 @@ function renderProfile() {
         </div>
 
         <div class="share-box" style="margin-top:12px">${esc(shareSummary)}</div>
-        <p class="fine">${
-          guest ? '当前为无痕访客演示模式，刷新即重置。' : '导出 JSON 后可用仓库脚本 <code>python3 verify.py miner-isle.json</code> 独立复算改造赛与挑战码校验和。'
-        }</p>
+        <div class="card-box" style="margin-top:12px">
+          <div class="row">
+            <div>
+              <strong>版本与本机数据管理</strong>
+              <p class="fine" style="margin-top:2px">当前版本：<code>v${esc(APP_VERSION)}</code>（构建 <code>${esc(CURRENT_BUILD)}</code>）· ${
+                guest ? '访客试玩模式，刷新即重置。' : '记录仅保存于本机浏览器，支持随时检查更新或清空重置。'
+              }</p>
+            </div>
+            <div class="inline">
+              ${btn('check-update', '检查更新', 'sm')}
+              ${btn('confirm-reset', '重置本机进度', 'sm danger-sm')}
+            </div>
+          </div>
+        </div>
+        <p class="fine" style="margin-top:8px">导出 JSON 后可用仓库脚本 <code>python3 verify.py miner-isle.json</code> 独立复算改造赛与挑战码校验和。</p>
       </div>
     </div>`;
 }
@@ -2138,7 +2385,8 @@ function receipt() {
     JSON.stringify(
       {
         game: 'Miner Isle 2',
-        uiVersion: '3.0.1',
+        uiVersion: APP_VERSION,
+        buildId: CURRENT_BUILD,
         status: 'Local practice only. Unverified self-report.',
         exported: new Date().toISOString(),
         archetype: (profile.plan && profile.plan.archetypeId) || 'direct',
@@ -2493,6 +2741,7 @@ document.addEventListener('click', e => {
     case 'ws-tab':
       ui.workshopTab = rawV;
       renderWorkshop();
+      syncRouteHash(false);
       break;
     case 'hull':
       hull = v;
@@ -2724,6 +2973,41 @@ document.addEventListener('click', e => {
       receipt();
       break;
 
+    /* Runtime Update & Local Data Reset */
+    case 'apply-update':
+      if (pendingRemoteVersion) reloadToBuild(pendingRemoteVersion.buildId);
+      else location.reload();
+      break;
+    case 'dismiss-update':
+      if (pendingRemoteVersion) dismissedBuildId = pendingRemoteVersion.buildId;
+      renderUpdateBanner();
+      break;
+    case 'check-update':
+      checkForUpdates({ force: true, manual: true });
+      break;
+    case 'confirm-reset':
+      popup(
+        '确认重置本机学习进度？',
+        `<p>此操作只会清除保存在你当前浏览器 <code>localStorage</code> 中的学习星、改造赛记录与偏好设定，不会影响任何外部账户或资金。</p>
+         <p class="fine">如需留存当前成果，建议先取消并点击「导出可复核 JSON」。</p>
+         <div class="row" style="margin-top:14px">
+           ${btn('do-reset', '确认清空并重新开始', 'cta')}
+           ${btn('close', '先保留当前进度', 'secondary')}
+         </div>`
+      );
+      break;
+    case 'do-reset':
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (err) {}
+      profile = createDefaultProfile();
+      iv = { goal: 'explain', backgrounds: ['ai_user'], minutes: 10, analogy: 'subtitle', calib500: null, calib800: null };
+      ui.onboardingOpen = false;
+      closePopup();
+      navigate('home', { replaceHash: true });
+      toast('已清空本机进度，欢迎重新登岛！');
+      break;
+
     /* Common Modals & Sound */
     case 'close':
       closePopup();
@@ -2754,7 +3038,8 @@ if (guest) $('.site-footer span').innerHTML = ico('shield') + '访客试玩 · �
       routeNum = n;
       route = Isle.voyage(n);
       ui.workshopTab = 'sail';
-      navigate('workshop', { scroll: false });
+      navigate('workshop', { scroll: false, replaceHash: true });
+      setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
       return;
     }
   }
@@ -2762,26 +3047,35 @@ if (guest) $('.site-footer span').innerHTML = ico('shield') + '访客试玩 · �
     try {
       ugcActive = Isle.decodeChallenge(params.get('challenge'));
       ui.workshopTab = 'ugc';
-      navigate('workshop', { scroll: false });
+      navigate('workshop', { scroll: false, replaceHash: true });
+      setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
       return;
-    } catch {}
+    } catch (err) {}
   }
   if (params.has('island')) {
     const n = Number(params.get('island'));
     if (Number.isInteger(n) && n >= 1 && n <= STAGE_COUNT) {
-      startIsland(n - 1);
+      startIsland(n - 1, profile.seed, { scroll: false, replaceHash: true });
+      setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
       return;
     }
   }
   if (params.has('onboarding')) {
     ui.onboardingOpen = true;
-    navigate('home', { scroll: false });
+    navigate('home', { scroll: false, replaceHash: true });
+    setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
     return;
   }
   const reqView = params.get('view');
   if (['home', 'concepts', 'map', 'workshop', 'profile'].includes(reqView)) {
-    navigate(reqView, { scroll: false });
+    navigate(reqView, { scroll: false, replaceHash: true });
+    setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
     return;
   }
-  navigate('home', { scroll: false });
+  if (location.hash && applyHashRoute(location.hash)) {
+    setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
+    return;
+  }
+  navigate('home', { scroll: false, replaceHash: true });
+  setTimeout(function () { checkForUpdates({ force: false }); }, 1500);
 })();

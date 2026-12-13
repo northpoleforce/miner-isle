@@ -1,0 +1,13 @@
+{
+  "version": "3.1.0",
+  "buildId": "3.1.0-e5ed6814",
+  "builtAt": "2026-12-13T07:04:04Z",
+  "assets": {
+    "style.css": "e0dd183e",
+    "engine.js": "c4bddffa",
+    "data.js": "4f14c7a3",
+    "art.js": "eadff90f",
+    "app.js": "3513cb45"
+  },
+  "notes": "支持自动版本更新提示、浏览器前进后退历史路由、无损存档迁移与重置"
+}
