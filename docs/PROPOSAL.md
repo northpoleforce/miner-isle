@@ -3,8 +3,8 @@
 > **参赛赛道**：赛道二 · 工具与基础设施（Tools and Infrastructure）— 重点推荐方向：**游戏化 Bittensor Mining 指南（Gamified Mining Guide）**  
 > **团队信息**：项目名称：矿工岛 Miner Isle｜成员名单：[待填写]  
 > **一句话定位**：先用极简欢迎页、友好引导与 30 秒基础概念剧场建立全局心智，再通过轻游戏群岛沙盒与社区共创飞轮，让零基础新人成长为能独立排错、评测与贡献作品的 Bittensor 实践者。  
-> **在线试玩 MVP（v2 现状）**：https://northpoleforce.top/miner-isle/ （访客演示 `?demo=1`）｜GitHub 仓库：https://github.com/northpoleforce/miner-isle ｜离线单文件：[output/Miner-Isle.html](../output/Miner-Isle.html)  
-> **v3 体验重构规范**：[09 · 产品需求分析与 UI/UX 交互设计规范](09-prd-uiux-redesign.md)（已完成需求与全页轻游戏交互设计，待下一步实施前端升级）  
+> **在线试玩 MVP（v3.0）**：https://northpoleforce.top/miner-isle/ （访客演示 `?demo=1`）｜GitHub 仓库：https://github.com/northpoleforce/miner-isle ｜离线单文件：[output/Miner-Isle.html](../output/Miner-Isle.html)  
+> **v3 体验重构规范（已落地）**：[09 · 产品需求分析与 UI/UX 交互设计规范](09-prd-uiux-redesign.md)（已完成极简首页、概念启蒙全页、4 步零压引导、群岛总览与六岛沙盒化改造，并通过四视口全流程端到端验证）  
 > **路演演示**：https://northpoleforce.top/miner-isle/pitch.html ｜ [六页路演 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf)
 
 ---
