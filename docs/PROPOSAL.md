@@ -2,8 +2,9 @@
 
 > **参赛赛道**：赛道二 · 工具与基础设施（Tools and Infrastructure）— 重点推荐方向：**游戏化 Bittensor Mining 指南（Gamified Mining Guide）**  
 > **团队信息**：项目名称：矿工岛 Miner Isle｜成员名单：[待填写]  
-> **一句话定位**：先咨询学习者背景、再通过六关实战与社区共创飞轮，让零基础新人成长为能独立排错、评测与贡献作品的 Bittensor 实践者。  
-> **在线试玩 MVP**：https://northpoleforce.top/miner-isle/ （访客演示 `?demo=1`）｜GitHub 仓库：https://github.com/northpoleforce/miner-isle ｜离线单文件：[output/Miner-Isle.html](../output/Miner-Isle.html)  
+> **一句话定位**：先用极简欢迎页、友好引导与 30 秒基础概念剧场建立全局心智，再通过轻游戏群岛沙盒与社区共创飞轮，让零基础新人成长为能独立排错、评测与贡献作品的 Bittensor 实践者。  
+> **在线试玩 MVP（v2 现状）**：https://northpoleforce.top/miner-isle/ （访客演示 `?demo=1`）｜GitHub 仓库：https://github.com/northpoleforce/miner-isle ｜离线单文件：[output/Miner-Isle.html](../output/Miner-Isle.html)  
+> **v3 体验重构规范**：[09 · 产品需求分析与 UI/UX 交互设计规范](09-prd-uiux-redesign.md)（已完成需求与全页轻游戏交互设计，待下一步实施前端升级）  
 > **路演演示**：https://northpoleforce.top/miner-isle/pitch.html ｜ [六页路演 PDF](https://northpoleforce.top/miner-isle/output/pdf/Miner-Isle.pdf)
 
 ---
@@ -20,11 +21,11 @@
 ### 1.2 我们产出的核心“商品”是什么？
 **矿工岛 Miner Isle** 产出的不是“刷完即忘的答题分”，而是**可独立复核的 Bittensor 决策与实践证据（Verifiable Learning & Debugging Artifacts）**：
 
-- **面向个人学习者**：先经「三问一题」定制专属培养单，在同一片像素群岛上切换**矿工、验证者、共识观察员、经济分析师、节点运维**视角，最终产出可本地执行的 `miner.py`、帕累托改造纪录、可复算 JSON 与同伴可玩的共创挑战卡。
+- **面向个人学习者**：先以极简首页 + 友好零压引导 + 30 秒动态概念剧场建立基础认知（告别“打开即做题”），再在轻游戏化的像素群岛沙盒中切换**矿工、验证者、共识观察员、经济分析师、节点运维**视角，最终产出可本地执行的 `miner.py`、帕累托改造纪录、可复算 JSON 与同伴可玩的共创挑战卡。
 - **面向子网团队与社区**：把真实失败日志封装为版本化教学关卡，用「陌生任务独立迁移率」与「每位成功接入者所需导师时间」作为可衡量指标，持续为生态输送六大方向（矿工工程、验证评测、经济分析、机制设计、应用产品、社区导师）的贡献者。
 
 ### 1.3 与现有方案的差异化
-现有 [Bittensor.ai 学习路径](https://bittensor.ai/learn/) 提供分角色静态文档，[Interactive Yuma Simulator](https://github.com/bittensor-church/interactive-yuma-simulator) 提供单一共识面板。矿工岛的差异在于：**经验诊断分流 → 同案切换多角色 → 四本账防混算 → 高分/低误差方向反转迁移 → 独立脚本复算 → 错题变关卡社区共创**的完整闭环。
+现有 [Bittensor.ai 学习路径](https://bittensor.ai/learn/) 提供分角色静态文档，[Interactive Yuma Simulator](https://github.com/bittensor-church/interactive-yuma-simulator) 提供单一共识面板。矿工岛的差异在于：**极简欢迎与概念启蒙前置 → 零压个性化引导 → 轻游戏群岛多角色沙盒 → 四本账防混算 → 高分/低误差方向反转迁移 → 独立脚本复算 → 错题变关卡社区共创**的完整闭环。
 
 ---
 
@@ -129,15 +130,18 @@ Bittensor 子网数量与规则高速演进（如 Bittensor 11 接口变更、Af
 
 ## 6. 系统架构与工作流
 
-### 6.1 端到端系统闭环图
+### 6.1 端到端体验与系统闭环图（含 v3 全页轻游戏重构路径）
 
 ```mermaid
 flowchart LR
-    U["新学习者"] --> IV["三问一题起点访谈<br/>(目标/经历/时间/校准)"]
-    IV --> PLAN["动态生成个人培养单<br/>(6类画像 + 5种熟悉类比)"]
-    PLAN --> PLAY["六关实战群岛<br/>交付→泛化→共识→四账→运维→迁移"]
-    PLAY --> WS["实战工坊<br/>改造赛78109 / 合作沙盘 / 代码工坊"]
-    WS --> REC["导出可复核成果<br/>miner.py + miner-isle.json"]
+    U["新学习者"] --> HOME["极简首页 · 欢迎港<br/>(互动像素岛 + 1主2次清晰入口)"]
+    HOME -->|"推荐路径"| OB["4步零压新手引导<br/>(选身份/选类比/3幕概念剧场/出发卡)"]
+    HOME -->|"概念先行"| CON["概念启蒙全页<br/>(互动四线图/分层词卡/真实子网)"]
+    OB --> MAP["群岛总览地图<br/>(6座主题岛航线自由探索)"]
+    CON -->|"底部衔接桥"| MAP
+    MAP --> PLAY["六岛轻游戏沙盒<br/>交付→泛化→共识→四账→运维→迁移"]
+    PLAY --> WS["全页实战工坊<br/>改造赛78109 / 合作沙盘 / 代码工坊"]
+    WS --> REC["成长档案与成果导出<br/>miner.py + miner-isle.json"]
     REC --> VER["独立复核器 verify.py<br/>重建33组合+校验UGC校验码"]
     WS --> UGC["错题变关卡 UGC<br/>生成离线 MI1-... 挑战码"]
     UGC --> PEER["同伴离线导入与独立复核"]
@@ -159,7 +163,7 @@ flowchart TD
 ```
 
 ### 6.3 配套完整专题资料索引
-本仓库 `docs/` 目录公开提供全部 8 份深度专题文档，供评委与执行团队查阅：
+本仓库 `docs/` 目录公开提供全部 9 份深度专题文档，供评委与执行团队查阅：
 - [01 · Bittensor 系统全景](01-bittensor-overview.md)
 - [02 · 入门访谈与个性化分流](02-onboarding-personalization.md)
 - [03 · 知识地图与课程大纲](03-curriculum-knowledge-map.md)
@@ -168,3 +172,4 @@ flowchart TD
 - [06 · 学习奖励与真实回报](06-rewards-economics-compliance.md)
 - [07 · 团队交接与参赛口径](07-handoff-evaluation-pitch.md)
 - [08 · 学员随身指南](08-learner-pocket-guide.md)
+- [09 · 产品需求分析与 UI/UX 交互设计规范（v3 体验重构 SSOT）](09-prd-uiux-redesign.md)

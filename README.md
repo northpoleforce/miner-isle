@@ -17,7 +17,7 @@
 | 🧩 **源码入口** | [index.html](index.html) | 完整模块化源码（`engine.js` / `data.js` / `art.js` / `app.js` / `style.css`），无需服务器、钱包、API 密钥或真实资金 |
 | 📖 **完整竞赛方案（6 模块标准模板）** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 严格按主办方 6 大模块模板编写，含 Mermaid 系统闭环图与评审维度映射 |
 | ✅ **独立外部复核器** | [verify.py](verify.py) | 纯 Python 标准库脚本，重建 33 组改装并核验 JSON 记录与 UGC 挑战码，自动拒绝篡改成绩 |
-| 📚 **八册深度专题文档库** | [docs/](docs/) | 完整公开可读的系统全景、访谈分流、24 概念卡、16 任务卡、游戏增长、奖励合规、交接评估与学员随身指南 |
+| 📚 **九册深度专题文档库** | [docs/](docs/) | 完整公开可读的系统全景、访谈分流、24 概念卡、16 任务卡、游戏增长、奖励合规、交接评估、学员指南与 **v3 需求及 UI/UX 交互设计规范** |
 | 📦 **完整交付压缩包** | [output/Miner-Isle-kit.zip](output/Miner-Isle-kit.zip) | 含源码、文档、便携单文件、路演 PDF 与全套测试脚本 |
 
 > 注：GitHub 网页预览不会直接运行 HTML 脚本，请下载仓库或直接下载 [output/Miner-Isle.html](output/Miner-Isle.html) 本地打开，或使用静态页面托管。
@@ -66,6 +66,7 @@
 - [06 · 学习奖励与真实回报（七层奖励、单班经济模型与深圳合规边界）](docs/06-rewards-economics-compliance.md)
 - [07 · 团队交接与参赛口径（AB 平行盲测卷、5 张工作表与路演逐字稿）](docs/07-handoff-evaluation-pitch.md)
 - [08 · 学员随身指南（零门槛 A/B/C 三扇门自选试学）](docs/08-learner-pocket-guide.md)
+- [09 · 产品需求分析与 UI/UX 交互设计规范（v3：极简首页 + 概念启蒙 + 轻游戏框架重构设计）](docs/09-prd-uiux-redesign.md)
 
 ---
 
