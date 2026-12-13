@@ -272,8 +272,11 @@ const Archipelago = (() => {
       }
     }
   }
-  function paint(ctx, t, action, stage, earned = []) {
+  function paint(ctx, t, action, stage, earned = [], opts = {}) {
     g = ctx;
+    const focus = opts.focus || 'normal';
+    const highlightBot = Number.isInteger(opts.highlightBot) ? opts.highlightBot : -1;
+    const alertBot = Number.isInteger(opts.alertBot) ? opts.alertBot : -1;
     const late = stage === 2 || stage === 5;
     const sky = g.createLinearGradient(0, 0, 0, 90);
     sky.addColorStop(0, late ? '#847aca' : '#45b4f3');
@@ -337,25 +340,57 @@ const Archipelago = (() => {
     }
     souvenir(t, earned);
     island(180, 74, 36, 4);
+    // Focus visual cues for theater / home hotspots
+    if (focus === 'lighthouse' || focus === 'reward') {
+      const pulse = 18 + Math.round(6 * Math.sin(t * 0.006));
+      disk(180, 34, pulse, focus === 'reward' ? '#ffe57e55' : '#fff8b066');
+      disk(180, 34, Math.max(8, pulse - 6), focus === 'reward' ? '#ffda6244' : '#b8f7ff55');
+    }
+    if (focus === 'all') {
+      const sway = Math.round(2 * Math.sin(t * 0.004));
+      disk(180, 114, 72 + sway, '#ffffff1c');
+    }
     tower(180, 74, t);
     pos.forEach(([x, y], i) => {
       const dx = x - 180,
         dy = y - 80;
+      const isAlert = alertBot === i;
+      const isHi = highlightBot === i;
       for (let k = 0; k < 42; k++) {
         const f = k / 42,
           xx = 180 + dx * f,
           yy = 80 + dy * f;
-        rect(xx - 1, yy, 4, 3, '#256d89');
-        rect(xx, yy, 2, 2, k % 3 ? '#e1ffe9' : '#72dfdf');
+        rect(xx - 1, yy, 4, 3, isAlert ? '#9c3a2b' : isHi ? '#ffba3e' : '#256d89');
+        rect(xx, yy, 2, 2, isAlert ? '#ffb09c' : k % 3 ? '#e1ffe9' : '#72dfdf');
       }
-      const f = action ? Math.max(0, 1 - action) : (t * 0.00026 + i * 0.32) % 1;
-      diamond(180 + dx * f, 80 + dy * f, 4, 4, ink);
-      diamond(180 + dx * f, 80 + dy * f, 3, 3, palettes[i][1]);
+      const speed = focus === 'flow' || focus === 'reward' ? 0.00055 : 0.00026;
+      const rawF = action ? Math.max(0, 1 - action) : (t * speed + i * 0.32) % 1;
+      const f = focus === 'reward' ? rawF : 1 - rawF;
+      if (!isAlert) {
+        diamond(180 + dx * f, 80 + dy * f, isHi ? 5 : 4, isHi ? 5 : 4, ink);
+        diamond(180 + dx * f, 80 + dy * f, isHi ? 4 : 3, isHi ? 4 : 3, focus === 'reward' ? '#ffe066' : palettes[i][1]);
+      }
     });
     pos.forEach(([x, y], i) => {
       island(x, y, 41, i + 1);
-      const lift = action ? Math.sin(action * Math.PI) * 8 : Math.sin(t * 0.0028 + i * 2) * 1;
-      bot(x, y - 2 - lift, i, (t + 1150 * i) % 3900 < 140, action ? 4 : 0);
+      const isHi = highlightBot === i;
+      const isAlert = alertBot === i;
+      if (isHi) {
+        disk(x, y - 10, 20 + Math.round(2 * Math.sin(t * 0.008)), '#ffef9c66');
+      }
+      const lift = action
+        ? Math.sin(action * Math.PI) * 8
+        : isHi
+        ? 3 + Math.sin(t * 0.007) * 2
+        : Math.sin(t * 0.0028 + i * 2) * 1;
+      bot(x, y - 2 - lift, i, (t + 1150 * i) % 3900 < 140, action || isHi ? 4 : 0);
+      if (isAlert) {
+        const bob = Math.round(Math.sin(t * 0.01) * 1.5);
+        box(x + 12, y - 40 + bob, 11, 13, 2, ink);
+        box(x + 13, y - 39 + bob, 9, 11, 1, '#ff684c');
+        rect(x + 17, y - 37 + bob, 2, 5, '#fff');
+        rect(x + 17, y - 31 + bob, 2, 2, '#fff');
+      }
     });
     for (const [x, y] of [
       [24, 174],

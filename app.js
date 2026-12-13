@@ -9,6 +9,7 @@ const esc = s =>
     .replace(/'/g, '&#39;');
 
 const paths = {
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z',
   pad: 'M7 6h10c3 0 4 4 5 11a2.5 2.5 0 0 1-4 2l-3-3H9l-3 3a2.5 2.5 0 0 1-4-2C3 10 4 6 7 6ZM6 11h4m-2-2v4m7-1h.1M18 10h.1',
   compass: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20ZM16.2 7.8l-2 6.4-6.4 2 2-6.4 6.4-2Z',
   map: 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
@@ -30,10 +31,12 @@ const paths = {
   deep: 'M6 6h12v12H6ZM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4Z',
   play: 'M6 3v18l14-9Z',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
+  back: 'M20 12H4m7-7-7 7 7 7',
   clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
   book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
   coin: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20ZM9 9h6m-6 6h6m-3-9v12'
 };
+
 const ico = name => `<svg aria-hidden="true" class="${name}" viewBox="0 0 24 24"><path d="${paths[name] || paths.info}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(n => (n.innerHTML = ico(n.dataset.icon)));
 
@@ -60,7 +63,8 @@ let profile = {
   due: 0,
   lab: false,
   analogy: 'subtitle',
-  guideHidden: false,
+  onboarded: false,
+  quickProfile: 'curious',
   plan: null,
   routes: {},
   coopBadges: [],
@@ -91,7 +95,7 @@ function toast(msg) {
   clearTimeout(toastTimer);
   $('#toast').textContent = msg;
   $('#toast').className = 'show';
-  toastTimer = setTimeout(() => ($('#toast').className = ''), 2400);
+  toastTimer = setTimeout(() => ($('#toast').className = ''), 2600);
 }
 
 let audio,
@@ -110,7 +114,7 @@ function beep(notes = [392, 523, 659]) {
       osc.connect(vol);
       vol.connect(audio.destination);
       vol.gain.setValueAtTime(0.0001, t);
-      vol.gain.exponentialRampToValueAtTime(0.09, t + 0.01);
+      vol.gain.exponentialRampToValueAtTime(0.085, t + 0.01);
       vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
       osc.start(t);
       osc.stop(t + 0.2);
@@ -122,7 +126,38 @@ function beep(notes = [392, 523, 659]) {
 }
 $('#sound').innerHTML = ico('mute');
 
-const gifts = ['小帆船', '热气球', '风车', '星灯浮标', '旗帜码头', '彩虹'];
+const count = () => profile.done.filter(Boolean).length;
+const nextRecommendedIsland = () => {
+  if (profile.plan && !profile.done[profile.plan.startStage]) return profile.plan.startStage;
+  const todo = profile.done.findIndex(d => !d);
+  return todo >= 0 ? todo : 0;
+};
+
+/* ==================== APP UI STATE ==================== */
+const ui = {
+  view: 'home', // 'home' | 'concepts' | 'map' | 'stage' | 'workshop' | 'profile'
+  onboardingOpen: false,
+  obStep: 0, // 0..3
+  theaterAct: 0, // 0..2
+  heroSpot: 'orange',
+  systemLineId: 'product',
+  conceptFilter: 'A', // Progressive disclosure: default only Tier A (6 essential terms)
+  workshopTab: 'sail', // 'sail' | 'coop' | 'lab' | 'ugc'
+  obDetailOpen: false
+};
+
+// Onboarding form state (synced with Isle.recommendPlan)
+let iv = {
+  goal: profile.plan?.goal || 'explain',
+  backgrounds: profile.plan?.backgrounds ? [...profile.plan.backgrounds] : ['ai_user'],
+  minutes: profile.plan?.minutes || 10,
+  analogy: profile.analogy || 'subtitle',
+  calib500: null,
+  calib800: null
+};
+
+// Island Sandbox Stage State
+const gifts = IsleData.islands.map(x => x.gift);
 let limit = 500,
   stage = 0,
   pick = -1,
@@ -130,11 +165,11 @@ let limit = 500,
   sample = 2,
   stake = 35,
   usedHelp = false,
-  cfg,
-  seed,
+  cfg = Isle.contract(profile.seed),
+  seed = profile.seed,
   reason = -1;
 let ledgerState = { rivalsUp: false, bucketPct: 41, reworkUp: false };
-let opsMode = 'immunity'; // 'immunity' | 'snapshot'
+let opsMode = 'immunity';
 let opsImmunity = 10800;
 let passed = false,
   outcome = '',
@@ -144,35 +179,650 @@ let passed = false,
   successTitle = '',
   revealed = false;
 
-const ctx = $('#sea').getContext('2d'),
-  reduced = matchMedia('(prefers-reduced-motion: reduce)');
+// Workshop State
+let routeNum = 78109,
+  hull = 1,
+  parts = [],
+  routeMsg = '',
+  route = Isle.voyage(78109);
+const delta = x => (x > 0 ? '+' + x : String(x));
+
+let coop = {
+  round: 1,
+  r1Ms: 500,
+  r1Cost: 5,
+  r1Pick: -1,
+  r1Checked: false,
+  r2Probes: [],
+  r2Checked: false,
+  r3Stake: 35,
+  r3MissingPick: -1,
+  r3Checked: false,
+  r4PayPick: -1,
+  r4JitterPick: -1,
+  r4Checked: false
+};
+
+let ugcActive = null,
+  ugcPick = -1,
+  ugcRes = null,
+  ugcCodeOut = '',
+  ugcErr = '';
+let expression = 'x + 2',
+  labPassed = false;
+
+/* ==================== SINGLE UNIFIED CANVAS ANIMATION LOOP ==================== */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let since = -2000,
   last = -1,
   raf = 0;
 
+function getActiveCanvasSpec() {
+  if (ui.onboardingOpen && ui.obStep === 2) {
+    const act = IsleData.theaterActs[ui.theaterAct] || IsleData.theaterActs[0];
+    return { el: $('#ob-theater-sea'), stageIdx: ui.theaterAct === 2 ? 2 : 0, opts: { focus: act.focus, highlightBot: act.highlightBot } };
+  }
+  if (ui.view === 'home') {
+    const spot = IsleData.heroHotspots.find(h => h.id === ui.heroSpot) || IsleData.heroHotspots[1];
+    return { el: $('#home-sea'), stageIdx: 0, opts: { focus: spot.focus, highlightBot: spot.bot } };
+  }
+  if (ui.view === 'concepts') {
+    const act = IsleData.theaterActs[ui.theaterAct] || IsleData.theaterActs[0];
+    return { el: $('#concept-sea'), stageIdx: ui.theaterAct === 2 ? 2 : 0, opts: { focus: act.focus, highlightBot: act.highlightBot } };
+  }
+  if (ui.view === 'stage') {
+    let alertBot = -1;
+    let highlightBot = -1;
+    let focus = 'normal';
+    if (stage === 0) {
+      const d = Isle.deliver(model, limit);
+      if (d.scores[0] === 0) alertBot = 0;
+      else highlightBot = Isle.best(d.shares);
+    } else if (stage === 1) {
+      const d = Isle.probe(sample);
+      if (replayed && !d.passed[1]) alertBot = 1;
+      focus = 'lighthouse';
+    } else if (stage === 2) {
+      focus = revealed ? 'reward' : 'lighthouse';
+      if (revealed) highlightBot = Isle.best(Isle.vote(stake).shares);
+    }
+    return { el: $('#sea'), stageIdx: stage, opts: { focus, highlightBot, alertBot } };
+  }
+  return null;
+}
+
 function frame(t) {
+  const spec = getActiveCanvasSpec();
+  if (!spec || !spec.el) return;
   if (t - last > 62 || last < 0) {
-    Archipelago.paint(
-      ctx,
-      reduced.matches ? 0 : t,
-      reduced.matches ? 0 : Math.max(0, 1 - (t - since) / 560),
-      stage,
-      profile.done
-    );
+    const ctx = spec.el.getContext('2d');
+    if (ctx) {
+      Archipelago.paint(
+        ctx,
+        reduced.matches ? 0 : t,
+        reduced.matches ? 0 : Math.max(0, 1 - (t - since) / 560),
+        spec.stageIdx,
+        profile.done,
+        spec.opts
+      );
+    }
     last = t;
   }
   if (!reduced.matches) raf = requestAnimationFrame(frame);
 }
-function redraw() {
+
+function redrawCanvas() {
   cancelAnimationFrame(raf);
   last = -1;
   frame(performance.now());
 }
-reduced.addEventListener?.('change', redraw);
+reduced.addEventListener?.('change', redrawCanvas);
 
-const count = () => profile.done.filter(Boolean).length;
+/* ==================== HEADER & VIEW ROUTER ==================== */
+function syncHeader() {
+  const activeKey = ui.view === 'map' || ui.view === 'stage' ? 'adventure' : ui.view;
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    const on = el.dataset.nav === activeKey;
+    el.classList.toggle('active', on);
+    if (on) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+  $('#earned').innerHTML = `${star} ${count()}/${STAGE_COUNT} · 档案`;
+}
 
-function start(i, number = profile.seed) {
+function renderActiveView() {
+  const mapIds = {
+    home: '#view-home',
+    concepts: '#view-concepts',
+    map: '#view-map',
+    stage: '#view-stage',
+    workshop: '#view-workshop',
+    profile: '#view-profile'
+  };
+  Object.entries(mapIds).forEach(([k, sel]) => {
+    const el = $(sel);
+    if (el) el.hidden = ui.view !== k;
+  });
+
+  if (ui.view === 'home') renderHome();
+  else if (ui.view === 'concepts') renderConcepts();
+  else if (ui.view === 'map') renderMap();
+  else if (ui.view === 'stage') renderStage();
+  else if (ui.view === 'workshop') renderWorkshop();
+  else if (ui.view === 'profile') renderProfile();
+
+  renderOnboarding();
+  syncHeader();
+  redrawCanvas();
+}
+
+function navigate(view, { scroll = true } = {}) {
+  ui.view = view;
+  closePopup();
+  renderActiveView();
+  if (scroll) window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+}
+
+/* ==================== VIEW 1: MINIMALIST HOME (欢迎港) ==================== */
+function renderHome() {
+  const doneCnt = count();
+  const nextIdx = nextRecommendedIsland();
+  const nextIsle = IsleData.islands[nextIdx];
+  const isReturning = profile.onboarded || doneCnt > 0;
+  const spot = IsleData.heroHotspots.find(h => h.id === ui.heroSpot) || IsleData.heroHotspots[1];
+
+  const primaryCta =
+    doneCnt === STAGE_COUNT
+      ? `<button class="cta" data-act="nav" data-v="workshop">${ico('flag')} 前往实战工坊 · 进阶挑战</button>`
+      : isReturning
+      ? `<button class="cta" data-act="enter-island" data-v="${nextIdx}">${ico('play')} 继续航行 · ${nextIsle.code} ${nextIsle.port}（${nextIsle.title}）</button>`
+      : `<button class="cta" data-act="open-onboarding">${ico('play')} 开启新手引导（1 分钟认识矿工岛）</button>`;
+
+  $('#view-home').innerHTML = `
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="pill-tag">${ico('shield')} 离线免费 · 无需钱包与硬件 · 3 分钟轻松上手</span>
+        <h1 class="hero-title">用逛一座像素岛的方式，<br>看懂 <em>Bittensor</em></h1>
+        <p class="hero-lead">不用上来就背术语或做选择题。先花 1 分钟看懂矿工、验证者与子网怎么协作，再去六座小岛亲手拨动规则，看见因果反转。</p>
+        <div class="hero-actions">
+          ${primaryCta}
+          <button class="secondary" data-act="nav" data-v="concepts">${ico('book')} 先逛概念启蒙</button>
+          <button class="ghost-btn" data-act="nav" data-v="map">直接打开群岛地图 ${ico('arrow')}</button>
+        </div>
+        <div class="hero-subline">
+          ${
+            isReturning
+              ? `<span>✨ 欢迎回来！已点亮 <strong>${doneCnt} / ${STAGE_COUNT}</strong> 件岛屿纪念物</span> · <button class="ghost-btn" style="padding:2px 6px;font-size:13px" data-act="open-onboarding">重温新手引导</button>`
+              : `<span>👋 从未接触过区块链或编程也能轻松逛懂，随时可跳过或自由切换视角。</span>`
+          }
+        </div>
+      </div>
+
+      <div class="surface hero-stage">
+        <div class="hero-world">
+          <canvas id="home-sea" width="360" height="204" aria-label="矿工岛像素海域：可点击灯塔与三座矿工小岛打招呼"></canvas>
+          ${IsleData.heroHotspots
+            .map(
+              h => `<button class="hotspot ${h.id === 'lighthouse' ? 'tower-spot' : ''} ${
+                ui.heroSpot === h.id ? 'active' : ''
+              }" style="left:${h.left}%;top:${h.top}%" data-act="hero-spot" data-v="${h.id}" aria-pressed="${ui.heroSpot === h.id}">${
+                h.label
+              }</button>`
+            )
+            .join('')}
+        </div>
+        <div class="hero-bubble" aria-live="polite">
+          <div class="hero-bubble-head">
+            <span class="pill-tag ${spot.id === 'lighthouse' ? 'navy' : 'sun'}">${esc(spot.badge)}</span>
+            <small>💡 点一点画布上的小机器人或灯塔，先认识大家吧</small>
+          </div>
+          <p>${esc(spot.say)}</p>
+          <small>${esc(spot.tip)}</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-strip" aria-label="三步轻松探索">
+      <button class="entry-card" data-act="nav" data-v="concepts">
+        <div class="entry-card-top"><span class="entry-num">STEP 01</span>${ico('book')}</div>
+        <h3>概念启蒙 · 零做题先看懂</h3>
+        <p>3 幕动态小剧场 + 互动四线全景图 + 白话概念卡，先建立清晰心智。</p>
+        <span class="entry-go">先去逛逛 ${ico('arrow')}</span>
+      </button>
+      <button class="entry-card" data-act="nav" data-v="map">
+        <div class="entry-card-top"><span class="entry-num">STEP 02</span>${ico('map')}</div>
+        <h3>群岛冒险 · 亲手拨动规则</h3>
+        <p>化身矿工、验证者、观察员、分析师与运维，在 6 座小岛亲眼见证因果反转。</p>
+        <span class="entry-go">查看群岛地图 ${ico('arrow')}</span>
+      </button>
+      <button class="entry-card" data-act="nav" data-v="workshop">
+        <div class="entry-card-top"><span class="entry-num">STEP 03</span>${ico('flag')}</div>
+        <h3>实战工坊 · 策略、代码与共创</h3>
+        <p>多目标矿机改造赛、合作沙盘《失约的字幕》、Python 导出与离线共创挑战卡。</p>
+        <span class="entry-go">进入实战工坊 ${ico('arrow')}</span>
+      </button>
+    </div>`;
+}
+
+/* ==================== SHARED COMPONENT: 3-ACT CONCEPT THEATER ==================== */
+function renderTheaterMarkup(canvasId) {
+  const act = IsleData.theaterActs[ui.theaterAct] || IsleData.theaterActs[0];
+  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
+  return `
+    <div class="theater">
+      <div>
+        <div class="theater-canvas-box">
+          <canvas id="${canvasId}" width="360" height="204" aria-label="基础概念三幕联动动画画布"></canvas>
+        </div>
+        <div class="theater-acts" role="tablist" aria-label="概念小剧场幕次">
+          ${IsleData.theaterActs
+            .map(
+              (a, i) =>
+                `<button class="act-btn" data-act="theater-act" data-v="${i}" aria-pressed="${ui.theaterAct === i}">${esc(a.stepLabel)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="theater-copy">
+        <span class="pill-tag">幕 ${act.id + 1} / 3 · 零压力基础概念</span>
+        <h3>${esc(act.title)}</h3>
+        <p>${esc(act.body)}</p>
+        <div class="theater-analogy">
+          <strong>用「${esc(lens.name)}」来理解：</strong>${esc(act.byAnalogy[profile.analogy] || act.byAnalogy.subtitle)}
+        </div>
+        <div class="term-strip">
+          <span class="fine">本幕关键词（点开看白话）：</span>
+          ${act.terms.map(t => `<button class="term-pill" data-act="term" data-v="${esc(t)}">${esc(t)}</button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ==================== 4-STEP ZERO-QUIZ ONBOARDING OVERLAY ==================== */
+function renderOnboarding() {
+  const shell = $('#onboarding-shell');
+  document.body.classList.toggle('ob-open', ui.onboardingOpen);
+  if (!ui.onboardingOpen) {
+    shell.hidden = true;
+    shell.innerHTML = '';
+    return;
+  }
+  shell.hidden = false;
+  const step = ui.obStep;
+  const plan = Isle.recommendPlan(iv);
+  const startIsle = IsleData.islands[plan.startStage];
+  const bgSet = new Set(iv.backgrounds);
+  const lens = IsleData.analogies[iv.analogy] || IsleData.analogies.subtitle;
+
+  let bodyHtml = '';
+  let footerHtml = '';
+
+  if (step === 0) {
+    bodyHtml = `
+      <div class="guide-speech">
+        <img src="${portraits[0]}" alt="">
+        <div>
+          <h2>嗨！我是小橘，欢迎登上矿工岛</h2>
+          <p>不用怕专业术语，也完全不需要连钱包或写代码。先告诉我，哪种节奏最适合今天的你？</p>
+        </div>
+      </div>
+      <div class="quick-grid">
+        ${IsleData.quickProfiles
+          .map(
+            q => `<button class="quick-card" data-act="ob-quick" data-v="${q.id}" aria-pressed="${profile.quickProfile === q.id}">
+              <div class="quick-card-head"><span class="pill-tag ${q.id === 'curious' ? 'sun' : ''}">${esc(q.tag)}</span>${ico(q.icon)}</div>
+              <h3>${esc(q.title)}</h3>
+              <p>${esc(q.subtitle)}</p>
+            </button>`
+          )
+          .join('')}
+      </div>
+      <details class="ob-details" ${ui.obDetailOpen ? 'open' : ''}>
+        <summary data-act="ob-toggle-detail">想更精细定制？展开 6 类典型学员预设与详细偏好</summary>
+        <p class="fine" style="margin-bottom:8px">一键体验六类典型学员画像，或微调目标、经历与时间：</p>
+        <div class="chips">${IsleData.personaPresets
+          .map(p => `<button class="chip" data-act="iv-preset" data-v="${p.id}">${esc(p.name)}</button>`)
+          .join('')}</div>
+        <p class="fine"><strong>主目标：</strong></p>
+        <div class="chips">${IsleData.interviewGoals
+          .map(g => `<button class="chip" data-act="iv-goal" data-v="${g.id}" aria-pressed="${iv.goal === g.id}">${esc(g.label)}</button>`)
+          .join('')}</div>
+        <p class="fine"><strong>做过的事（可多选）：</strong></p>
+        <div class="chips">${IsleData.interviewBackgrounds
+          .map(b => `<button class="chip" data-act="iv-bg" data-v="${b.id}" aria-pressed="${bgSet.has(b.id)}">${esc(b.label)}</button>`)
+          .join('')}</div>
+        <p class="fine"><strong>今天方便学多久：</strong></p>
+        <div class="segments">${[3, 10, 25, 60]
+          .map(m => `<button data-act="iv-min" data-v="${m}" aria-pressed="${iv.minutes === m}">${m === 60 ? '分几天学' : m + ' 分钟'}</button>`)
+          .join('')}</div>
+      </details>`;
+    footerHtml = `
+      <button class="ghost-btn" data-act="ob-skip">跳过引导，直接逛群岛</button>
+      <button class="cta" data-act="ob-next">下一步：选个熟悉的生活类比 ${ico('arrow')}</button>`;
+  } else if (step === 1) {
+    bodyHtml = `
+      <div class="guide-speech">
+        <img src="${portraits[0]}" alt="">
+        <div>
+          <h2>选一个你最熟悉的生活场景来打比方</h2>
+          <p>用身边的日常瞬间来理解 Bittensor，之后在任意界面都能随时切换。</p>
+        </div>
+      </div>
+      <div class="chips">
+        ${Object.entries(IsleData.analogies)
+          .map(
+            ([k, v]) =>
+              `<button class="chip" data-act="iv-analogy" data-v="${k}" aria-pressed="${iv.analogy === k}">${esc(v.name)}</button>`
+          )
+          .join('')}
+      </div>
+      <div class="analogy-preview">
+        <strong>🎬 「${esc(lens.name)}」视角下的 Bittensor</strong>
+        <p>${esc(lens.hook)}</p>
+        <p><strong>角色对应：</strong>${esc(lens.map)}</p>
+        <small>${esc(lens.limit)}</small>
+      </div>`;
+    footerHtml = `
+      <button class="secondary" data-act="ob-prev">${ico('back')} 上一步</button>
+      <button class="cta" data-act="ob-next">下一步：30 秒看懂核心运转 ${ico('arrow')}</button>`;
+  } else if (step === 2) {
+    bodyHtml = `
+      <div class="guide-speech">
+        <img src="${portraits[0]}" alt="">
+        <div>
+          <h2>动手之前，先花 30 秒看懂矿工岛怎么转</h2>
+          <p>这里没有任何考题，只需点一点下方三幕，轻松认识核心角色与规则。</p>
+        </div>
+      </div>
+      ${renderTheaterMarkup('ob-theater-sea')}`;
+    footerHtml = `
+      <button class="secondary" data-act="ob-prev">${ico('back')} 上一步</button>
+      <div class="inline">
+        ${
+          ui.theaterAct < 2
+            ? `<button class="cta" data-act="ob-theater-next">下一幕：${esc(IsleData.theaterActs[ui.theaterAct + 1].stepLabel)} ${ico('arrow')}</button>`
+            : `<button class="cta" data-act="ob-next">看懂了！领取我的登岛路线 ${ico('arrow')}</button>`
+        }
+      </div>`;
+  } else {
+    bodyHtml = `
+      <div class="guide-speech">
+        <img src="${portraits[0]}" alt="">
+        <div>
+          <h2>你的专属登岛路线已准备好！</h2>
+          <p>随时可以按自己喜欢的顺序逛每一座岛，不用按考试流程走。</p>
+        </div>
+      </div>
+      <div class="depart-card">
+        <div class="row">
+          <span class="pill-tag sun">你的画像 · ${esc(plan.archetypeName)}</span>
+          <span class="pill-tag">生活类比 · ${esc(lens.name)}</span>
+        </div>
+        <h3 style="margin-top:10px;font-size:20px">推荐第一站：${startIsle.code} ${esc(startIsle.port)} · ${esc(startIsle.title)}</h3>
+        <p style="margin-top:6px;color:#285065;font-size:14.5px">${esc(plan.reason)}</p>
+        <div class="depart-grid">
+          <div class="depart-box"><b>本岛故事悬念</b>${esc(startIsle.hook)}</div>
+          <div class="depart-box"><b>今天带走的收获</b>点亮「${esc(startIsle.gift)}」· ${esc(plan.takeaway)}</div>
+        </div>
+        <p class="fine">可先跳过：${plan.skipSuggestions.map(esc).join('；')}。</p>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="cta" style="flex:1" data-act="ob-finish" data-v="start">${ico('play')} 启航前往：${startIsle.code} ${esc(startIsle.port)}</button>
+        <button class="secondary" data-act="ob-finish" data-v="map">${ico('map')} 先看 6 岛总览地图</button>
+        <button class="secondary" data-act="ob-finish" data-v="concepts">${ico('book')} 多逛逛概念启蒙</button>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:center">
+        <button class="ghost-btn" data-act="open-calibration">已有 Bittensor 基础？测一道反转题直接跳级 ${ico('arrow')}</button>
+      </div>`;
+    footerHtml = `
+      <button class="secondary" data-act="ob-prev">${ico('back')} 回看概念小剧场</button>
+      <button class="ghost-btn" data-act="ob-skip">回到首页</button>`;
+  }
+
+  shell.innerHTML = `
+    <div class="ob-frame">
+      <div class="ob-top">
+        <div class="inline">
+          <img src="${portraits[0]}" alt="" style="width:32px">
+          <strong>矿工岛 · 新手引导</strong>
+          <span class="pill-tag">第 ${step + 1} / 4 步</span>
+        </div>
+        <div class="ob-dots" aria-hidden="true">
+          ${[0, 1, 2, 3].map(i => `<span class="ob-dot ${i < step ? 'done' : i === step ? 'active' : ''}"></span>`).join('')}
+        </div>
+        <button class="sm" data-act="ob-skip">${ico('close')} 退出引导</button>
+      </div>
+      <div class="ob-card">
+        ${bodyHtml}
+        <div class="ob-footer">${footerHtml}</div>
+      </div>
+    </div>`;
+}
+
+/* ==================== VIEW 2: CONCEPT HUB (概念启蒙全页) ==================== */
+function renderConcepts() {
+  const selectHtml = `<select class="analogy-select" id="concept-analogy" aria-label="切换生活类比视角">${Object.entries(
+    IsleData.analogies
+  )
+    .map(([k, v]) => `<option value="${k}" ${k === profile.analogy ? 'selected' : ''}>类比视角：${v.short}</option>`)
+    .join('')}</select>`;
+
+  const activeLine = IsleData.systemLines.find(l => l.id === ui.systemLineId) || IsleData.systemLines[0];
+  const tiers = [
+    ['A', '入门必知 A (6)'],
+    ['B', '权重共识 B (6)'],
+    ['C', '链上状态 C (6)'],
+    ['D', '专业进阶 D (4)'],
+    ['E', '深水研究 E (2)'],
+    ['ALL', '全部 24 词']
+  ];
+  const list = ui.conceptFilter === 'ALL' ? IsleData.concepts : IsleData.concepts.filter(c => c.tier === ui.conceptFilter);
+
+  $('#view-concepts').innerHTML = `
+    <div class="page-head">
+      <div>
+        <span class="pill-tag">${ico('book')} 零做题基础导学 · 先建全局心智</span>
+        <h1 style="margin-top:8px">认识 Bittensor · 概念启蒙大厅</h1>
+        <p>用 3 幕动态剧场、互动四线图与白话分层词卡，先轻松看懂原理，随时准备好了再去群岛亲手体验。</p>
+      </div>
+      <div class="inline">${selectHtml}<button class="sm" data-act="open-onboarding">${ico('compass')} 打开新手引导</button></div>
+    </div>
+
+    <section class="section-block">
+      <div class="block-title">
+        <h2>① 30 秒互动小剧场：一张图看懂核心运转</h2>
+        <span>点击下方 3 个幕次切换画面</span>
+      </div>
+      ${renderTheaterMarkup('concept-sea')}
+    </section>
+
+    <section class="section-block">
+      <div class="block-title">
+        <h2>② 一份订单串起四条线（点选查看每条线职责）</h2>
+        <span>源自《01 · Bittensor 系统全景》</span>
+      </div>
+      <div class="line-tabs">
+        ${IsleData.systemLines
+          .map(
+            l =>
+              `<button class="line-tab" data-act="sys-line" data-v="${l.id}" aria-pressed="${ui.systemLineId === l.id}">${esc(l.name)}</button>`
+          )
+          .join('')}
+      </div>
+      <div class="card-box">
+        <h4>${esc(activeLine.name)}</h4>
+        <div class="flow-rail">
+          ${activeLine.steps.map(s => `<span class="flow-node">${esc(s)}</span>`).join('<span class="flow-arrow">→</span>')}
+        </div>
+        <p>${esc(activeLine.note)}</p>
+        <p class="fine"><strong>⚠ ${esc(activeLine.trap)}</strong></p>
+      </div>
+      <p class="fine" style="margin-top:10px"><strong>区分两种“共识”：</strong>Subtensor 底层链共识（Aura + GRANDPA）决定「哪本账有效」；子网内机制（如 Yuma 或 Null 模式）决定「谁的工作值得多少权重」。AI 计算多在链外执行。</p>
+    </section>
+
+    <section class="section-block">
+      <div class="block-title">
+        <h2>③ 分层白话概念词典（先看 A 级 6 个词就够用）</h2>
+        <span>点击卡片底部可展开「防误解自测」</span>
+      </div>
+      <div class="chips">
+        ${tiers
+          .map(([k, label]) => `<button class="chip" data-act="concept-tier" data-v="${k}" aria-pressed="${ui.conceptFilter === k}">${label}</button>`)
+          .join('')}
+      </div>
+      <div class="concept-grid">
+        ${list
+          .map(
+            c => `<div class="concept-card">
+              <div class="concept-head"><strong>${esc(c.term)}</strong><span class="tier-badge tier-${c.tier}">${c.tier}</span></div>
+              <p>${esc(c.plain)}</p>
+              <details><summary>防误解自测</summary><p style="margin-top:4px">${esc(c.check)}</p></details>
+            </div>`
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="block-title">
+        <h2>④ 三个真实子网案例对照（打破“只有一种题型”的误区）</h2>
+        <span>均附公开一手资料链接</span>
+      </div>
+      <div class="subnet-grid">
+        ${IsleData.realSubnets
+          .map(
+            s => `<div class="card-box">
+              <span class="pill-tag sun" style="margin-bottom:8px">${esc(s.tag)}</span>
+              <h4>${esc(s.name)}</h4>
+              <p><strong>交付内容：</strong>${esc(s.delivery)}</p>
+              <p><strong>教学重点：</strong>${esc(s.evalFocus)}</p>
+              <p><strong>常见陷阱：</strong>${esc(s.trap)}</p>
+              <p class="fine">一手资料：${s.links.map(([t, u]) => ext(u, t)).join(' · ')}</p>
+            </div>`
+          )
+          .join('')}
+      </div>
+      <details class="ob-details" style="margin-top:14px">
+        <summary>展开查看：七层内在学习回报体系与深圳无资金合规边界</summary>
+        <div class="subnet-grid" style="margin-top:10px">
+          ${IsleData.rewards
+            .map(r => `<div class="card-box"><h4>${esc(r.level)}</h4><p><strong>触发：</strong>${esc(r.trigger)}</p><p>${esc(r.value)}</p></div>`)
+            .join('')}
+        </div>
+        <p class="fine" style="margin-top:10px">严守离线无资金教学模拟：不连钱包、不发币、不承诺收益、不按拉人头计酬（参照 ${ext(
+          'https://www.csrc.gov.cn/csrc/c100028/c7614318/content.shtml',
+          '银发〔2026〕42号'
+        )}）。</p>
+      </details>
+    </section>
+
+    <div class="bridge-banner">
+      <div>
+        <h3>基础原理都清楚啦！准备去岛上亲手拨动一次规则吗？</h3>
+        <p>不用担心做错——每座岛都是安全的因果沙盒，你可以反复调参数看结果怎么反转。</p>
+      </div>
+      <div class="inline">
+        <button class="cta" data-act="enter-island" data-v="${nextRecommendedIsland()}">${ico('play')} 登岛体验：${IsleData.islands[nextRecommendedIsland()].code} ${esc(IsleData.islands[nextRecommendedIsland()].port)}</button>
+        <button class="secondary" data-act="nav" data-v="map">${ico('map')} 浏览全部 6 座岛</button>
+      </div>
+    </div>`;
+
+  const sel = $('#concept-analogy');
+  if (sel) {
+    sel.onchange = () => {
+      profile.analogy = sel.value;
+      iv.analogy = sel.value;
+      save();
+      renderConcepts();
+      redrawCanvas();
+      toast('已切换类比视角：' + IsleData.analogies[profile.analogy].name);
+    };
+  }
+}
+
+/* ==================== VIEW 3A: ISLAND WORLD MAP (群岛总览) ==================== */
+function renderMap() {
+  const recIdx = nextRecommendedIsland();
+  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
+
+  $('#view-map').innerHTML = `
+    <div class="page-head">
+      <div>
+        <span class="pill-tag">${ico('map')} 轻游戏探索地图 · 六座岛自由进入</span>
+        <h1 style="margin-top:8px">智能群岛航线图</h1>
+        <p>每一座岛都可以让你切换不同角色、亲手拨动规则开关。点亮一座岛，海面上就会永久建起一件新纪念物。</p>
+      </div>
+      <div class="inline">
+        <span class="pill-tag sun">${profile.plan ? esc(profile.plan.archetypeName) : '自由探索模式'} · ${esc(lens.short)}</span>
+        <button class="sm" data-act="open-onboarding">${ico('compass')} 定制路线</button>
+      </div>
+    </div>
+
+    <div class="souvenir-bar">
+      <div class="inline">
+        <strong>岛屿纪念物收藏（${count()} / ${STAGE_COUNT}）</strong>
+        <div class="souvenir-list">
+          ${IsleData.islands
+            .map((isle, i) => `<span class="souvenir-chip ${profile.done[i] ? 'lit' : ''}">${profile.done[i] ? '✦ ' : '○ '}${esc(isle.gift)}</span>`)
+            .join('')}
+        </div>
+      </div>
+      <button class="ghost-btn" data-act="nav" data-v="concepts">先回概念启蒙看看 ${ico('arrow')}</button>
+    </div>
+
+    <div class="island-grid">
+      ${IsleData.islands
+        .map((isle, i) => {
+          const isDone = profile.done[i];
+          const isRec = i === recIdx && !isDone;
+          const badge = isDone
+            ? `<span class="pill-tag">${ico('tick')} ${profile.first[i] ? '首次独立点亮' : '已点亮'}</span>`
+            : isRec
+            ? `<span class="pill-tag sun">✨ 推荐${count() ? '下一站' : '从这里开始'}</span>`
+            : `<span class="pill-tag navy">自由探索</span>`;
+          return `<button class="island-card ${isRec ? 'recommended' : ''} ${isDone ? 'done' : ''}" data-act="enter-island" data-v="${i}">
+            <div class="island-head">
+              <span class="island-code">岛 ${isle.code} · ${esc(isle.port)}</span>
+              ${badge}
+            </div>
+            <h3>${esc(isle.title)}</h3>
+            <p class="island-hook">${esc(isle.hook)}</p>
+            <div class="island-meta">
+              <span>扮演：<strong>${esc(isle.role)}</strong> · 约 ${esc(isle.duration)}</span>
+              <span>纪念：${esc(isle.gift)}</span>
+            </div>
+          </button>`;
+        })
+        .join('')}
+    </div>
+
+    <div class="bridge-banner">
+      <div>
+        <h3>想挑战多目标矿机改装、合作沙盘或亲手写 Python 矿工？</h3>
+        <p>实战工坊提供航线 78109 改造赛、《失约的字幕》多人推演、代码工坊与「错题变关卡」UGC 共创。</p>
+      </div>
+      <div class="inline">
+        <button class="secondary" data-act="ws-open" data-v="sail">${ico('flag')} 前往实战工坊</button>
+        <button class="ghost-btn" data-act="nav" data-v="profile">查看我的成长档案 ${ico('arrow')}</button>
+      </div>
+    </div>`;
+}
+
+/* ==================== VIEW 3B: SINGLE ISLAND SANDBOX STAGE ==================== */
+const proofLink =
+  'https://github.com/mikyoch/bittensor-subnet-analyses/blob/d2d421d7d9362e4eb9c90f88825691172bf1b57b/subnets/SN21_ADTAO_ANALYSIS.md#L359-L374';
+const candidates = [
+  { id: 0, age: 1200, score: 1 },
+  { id: 1, age: 10800, score: 3 },
+  { id: 2, age: 22600, score: 5 }
+];
+const colTitles = ['小橘', '薄荷', '葡萄'];
+const chart = (headers, rows, lastRow = false) =>
+  `<table><thead><tr>${headers.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows
+    .map((row, i) => `<tr class="${lastRow && i === rows.length - 1 ? 'hot' : ''}">${row.map(c => `<td>${c}</td>`).join('')}</tr>`)
+    .join('')}</tbody></table>`;
+
+function startIsland(i, number = profile.seed) {
   stage = Math.max(0, Math.min(STAGE_COUNT - 1, i));
   limit = 500;
   pick = -1;
@@ -192,78 +842,77 @@ function start(i, number = profile.seed) {
   attempts = 0;
   replayed = false;
   revealed = false;
-  closePopup();
-  draw();
-  redraw();
+  navigate('stage');
 }
 
-function renderGuidebar() {
-  const bar = $('#guidebar');
-  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
-  const selectHtml = `<select class="analogy-select" id="analogy-lens" aria-label="选择熟悉类比视角">${Object.entries(
+function renderStage() {
+  const isle = IsleData.islands[stage];
+  const selectHtml = `<select class="analogy-select" id="stage-analogy" aria-label="切换类比视角">${Object.entries(
     IsleData.analogies
   )
-    .map(([k, v]) => `<option value="${k}" ${k === profile.analogy ? 'selected' : ''}>类比视角：${v.short}</option>`)
+    .map(([k, v]) => `<option value="${k}" ${k === profile.analogy ? 'selected' : ''}>类比：${v.short}</option>`)
     .join('')}</select>`;
 
-  if (profile.guideHidden && !profile.plan) {
-    bar.className = 'guidebar hidden';
-    return;
-  }
-  if (profile.plan) {
-    bar.className = 'guidebar personalized';
-    bar.innerHTML = `<div class="guide-copy"><span class="guide-pill">${esc(profile.plan.archetypeName)}</span><strong>推荐第一步：</strong>第 ${profile.plan.startStage + 1} 关「${Isle.levels[profile.plan.startStage]}」· ${esc(profile.plan.diagnosedLevel)}</div>
-      <div class="guide-acts">${selectHtml}<button class="guide-btn ghost" data-act="interview">查看/调整培养单</button></div>`;
-  } else {
-    bar.className = 'guidebar';
-    bar.innerHTML = `<div class="guide-copy"><strong>👋 第一次来矿工岛？</strong>30 秒三问一题定制你的专属 Bittensor 培养方案，零基础无需钱包与硬件，也可跳过直接开玩。</div>
-      <div class="guide-acts">${selectHtml}<button class="guide-btn" data-act="interview">定制专属起点</button><button class="guide-btn ghost" data-act="hide-guide">先直接玩</button></div>`;
-  }
-  const sel = $('#analogy-lens');
+  $('#view-stage').innerHTML = `
+    <div class="stage-bar">
+      <div class="stage-crumb">
+        <button class="back-btn" data-act="nav" data-v="map">${ico('back')} 返回群岛地图</button>
+        <strong>岛 ${isle.code} · ${esc(isle.port)}（${esc(isle.title)}）</strong>
+        <div class="stage-dots" aria-label="快速切换岛屿">
+          ${IsleData.islands
+            .map(
+              (x, i) =>
+                `<button class="stage-dot ${stage === i ? 'current' : ''} ${profile.done[i] ? 'done' : ''}" data-act="enter-island" data-v="${i}" title="${
+                  x.code
+                } ${x.port} · ${x.title}" ${stage === i ? 'aria-current="step"' : ''}>${profile.done[i] ? ico('tick') : i + 1}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="inline">${selectHtml}</div>
+    </div>
+
+    <div class="game">
+      <div class="console">
+        <div class="world" id="world">
+          <canvas id="sea" width="360" height="204" aria-label="小橘、薄荷和葡萄三个矿工岛，经由线路向验证灯塔交付结果。"></canvas>
+          <span class="location" id="location"></span>
+          <button class="replay" data-act="replay">${ico('undo')}重置本岛</button>
+          <button class="lighthouse" data-act="term" data-v="Validator 验证者" aria-label="认识验证者灯塔">验证者灯塔</button>
+          <div id="nameplates"></div>
+        </div>
+        <div class="telemetry">
+          <div class="readline"><strong id="meter-title"></strong><button class="plain link" data-act="math">怎么算的 ${ico('info')}</button></div>
+          <div id="meters"></div>
+          <div id="evidence"></div>
+        </div>
+      </div>
+      <article id="mission" class="panel" aria-live="polite"></article>
+    </div>`;
+
+  const sel = $('#stage-analogy');
   if (sel) {
     sel.onchange = () => {
       profile.analogy = sel.value;
+      iv.analogy = sel.value;
       save();
       panel();
       toast('已切换类比视角：' + IsleData.analogies[profile.analogy].name);
     };
   }
+  board();
+  panel();
 }
-
-function nav() {
-  $('#steps').innerHTML = Isle.levels
-    .map(
-      (n, i) =>
-        `<button class="step ${stage === i ? 'current' : ''} ${profile.done[i] ? 'done' : ''}" data-act="jump" data-v="${i}" ${
-          stage === i ? 'aria-current="step"' : ''
-        }><b>${profile.done[i] ? ico('tick') : i + 1}</b>${n}</button>`
-    )
-    .join('<span class="dash"></span>');
-  $('#earned').innerHTML = star + ` ${count()} / ${STAGE_COUNT}`;
-  $('#location').textContent = ['新手港', '验算湾', '共识海峡', '四账港湾', '满员港 · SN21', '远航区 · ' + seed][stage];
-  renderGuidebar();
-}
-
-const proofLink =
-  'https://github.com/mikyoch/bittensor-subnet-analyses/blob/d2d421d7d9362e4eb9c90f88825691172bf1b57b/subnets/SN21_ADTAO_ANALYSIS.md#L359-L374';
-const candidates = [
-  { id: 0, age: 1200, score: 1 },
-  { id: 1, age: 10800, score: 3 },
-  { id: 2, age: 22600, score: 5 }
-];
-const colTitles = ['小橘', '薄荷', '葡萄'];
-const chart = (headers, rows, lastRow = false) =>
-  `<table><thead><tr>${headers.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows
-    .map((row, i) => `<tr class="${lastRow && i === rows.length - 1 ? 'hot' : ''}">${row.map(c => `<td>${c}</td>`).join('')}</tr>`)
-    .join('')}</tbody></table>`;
 
 function board() {
+  if (!$('#meters')) return;
   let title,
     values,
     widths,
     labels,
     note = '',
-    leader = -1;
+    leader = -1,
+    alertIdx = -1;
 
   if (stage === 0) {
     const d = Isle.deliver(model, limit);
@@ -271,21 +920,23 @@ function board() {
     values = d.shares.map(pct);
     widths = d.shares;
     labels = d.cards.map(c => `${c.hit}/10 题 · ${c.ms} ms`);
+    if (d.scores[0] === 0) alertIdx = 0;
     note =
       limit === 800
         ? `宽松时限 800 ms · 小橘得 ${d.scores[0]} 分。全员按时交付时，准确率决定上限。`
         : limit === 300
         ? `极限时限 300 ms · 薄荷 390 ms 也超时出局！有效总分 ${d.total} 分，小橘占 ${values[0]}。`
         : model === 2
-        ? '小橘用时 760 ms，比 500 ms 截止时间晚 260 ms，整批计 0 分。'
-        : `小橘从 0% 变为 ${values[0]}。本轮三位矿工有效总分 ${d.total} 分。`;
+        ? '📡 当前状态：小橘的「深思芯」用时 760 ms，超出 500 ms 截止线 260 ms，整批计 0 分。'
+        : `✨ 策略生效：小橘份额从 0% 跃升至 ${values[0]}（有效总分 ${d.total} 分）。`;
     leader = Isle.best(widths);
   } else if (stage === 1) {
     const d = Isle.probe(sample);
-    title = '验证者的测试记录';
+    title = '灯塔验证者的抽测记录';
     values = d.shares.map(pct);
     widths = d.shares;
     labels = d.passed.map((ok, i) => (ok ? `通过 · ${[400, 100, 300][i]} ms` : '未通过 · 100 ms'));
+    if (replayed && !d.passed[1]) alertIdx = 1;
     note =
       chart(
         ['输入', ...colTitles, '应答'],
@@ -295,12 +946,12 @@ function board() {
     leader = Isle.best(widths);
   } else if (stage === 2) {
     const v = Isle.vote(stake);
-    title = revealed ? '裁剪后 · 矿工份额' : '未裁剪 · 对照结果';
+    title = revealed ? 'Yuma 裁剪后 · 矿工份额' : '未裁剪 · 原始加权对照';
     widths = revealed ? v.shares : v.raw;
     values = widths.map(pct);
     labels = widths.map((_, i) => (revealed ? `原占比 ${pct(v.raw[i])}` : `原始加权分 ${+(v.raw[i] * 100).toFixed(1)}`));
     if (revealed) {
-      note = `共识上限依次为 ${v.caps.map(pct).join('、')}。薄荷的 100% 推荐权重${stake > 50 ? '被多数权益保留。' : '被压到 ' + pct(v.caps[1]) + '。'}`;
+      note = `每列共识上限依次为 ${v.caps.map(pct).join('、')}。薄荷的 100% 推荐权重${stake > 50 ? '被过半权益保留！' : '被压制到 ' + pct(v.caps[1]) + '。'}`;
       leader = Isle.best(widths);
     }
   } else if (stage === 3) {
@@ -309,21 +960,17 @@ function board() {
       minerPct: ledgerState.bucketPct,
       reworkCost: ledgerState.reworkUp ? 190 : 120
     });
-    title = '四本账对照 · 切勿混算';
+    title = '四本账单对照 · 彼此独立';
     values = [pct(L.minerShare), `${L.earnedAlpha.toFixed(2)} α`, '未知'];
     widths = [L.minerShare, Math.min(1, L.earnedAlpha / 200), 0.12];
-    labels = [
-      `矿工桶份额 (${L.scores[0]}/${L.totalScore})`,
-      `默认 ${L.minerPct}% 桶 · 1000 α 池`,
-      `客户付 ${L.customerPay} 元给平台`
-    ];
+    labels = [`矿工桶份额 (${L.scores[0]}/${L.totalScore})`, `默认 ${L.minerPct}% 桶 · 1000 α 池`, `客户付 ${L.customerPay} 元给平台`];
     note = `<div class="ledger-grid">
       <div class="ledger-card"><strong>① 学习账</strong>能力星 <b>${count()} / ${STAGE_COUNT}</b>（仅教学记录，不可兑币）</div>
       <div class="ledger-card"><strong>② 任务表现账</strong>答对 <b>9/10</b> · 420 ms（对手 ${L.scores[1]}/${L.scores[2]} 分）</div>
-      <div class="ledger-card"><strong>③ 协议分配账</strong><b>${L.earnedAlpha.toFixed(2)} α</b>（子网 Alpha ≠ TAO，单位不可直接折现）</div>
+      <div class="ledger-card"><strong>③ 协议分配账</strong><b>${L.earnedAlpha.toFixed(2)} α</b>（子网 Alpha ≠ TAO，不可直接折现）</div>
       <div class="ledger-card ${L.serviceMargin < 0 ? 'warn' : ''}"><strong>④ 客户商业账</strong>客户 100 元归平台；模拟服务净余 <b>${
       L.serviceMargin >= 0 ? '+' + L.serviceMargin : L.serviceMargin
-    }</b>（收入600 − 算力360 − 返工${L.reworkCost} − 支持80）</div>
+    }</b>（收600 − 算力360 − 返工${L.reworkCost} − 支持80）</div>
     </div>`;
   } else if (stage === 4) {
     if (opsMode === 'snapshot') {
@@ -337,43 +984,42 @@ function board() {
         true
       );
     } else {
-      title = '候选节点 · SN21 历史条件下的虚构数据';
+      title = '港务泊位 · SN21 历史条件虚构候选';
       values = candidates.map(x => x.score + ' 分');
       widths = candidates.map(x => x.score / 5);
-      labels = candidates.map(c => '已过 ' + c.age.toLocaleString('en-US') + ' 块');
-      note = `SN21 历史参数 · 2026-09-07 · 区块 9,016,260 · 256 / 256 满员 · 当前测试保护期 ${opsImmunity.toLocaleString('en-US')} 块`;
+      labels = candidates.map(c => '已驻港 ' + c.age.toLocaleString('en-US') + ' 块');
+      note = `SN21 历史参数 · 2026-09-07 · 区块 9,016,260 · 256/256 满员 · 当前测试保护期 ${opsImmunity.toLocaleString('en-US')} 块`;
     }
   } else {
     const isLower = cfg.dir === 'lower';
-    title = passed ? '新合约 · 有效表现' : isLower ? '新合约 · 预测误差（越低越好！）' : '新合约 · 预计正确数（越高越好）';
+    title = passed ? '新合约 · 有效表现' : isLower ? '新合约 · 预测误差（越低越好 ↓）' : '新合约 · 预计正确数（越高越好 ↑）';
     widths = cfg.opts.map((o, i) => {
       if (passed && !cfg.feasible[i]) return 0;
       return isLower ? Math.max(0.15, (6 - o.metric) / 6) : o.metric / 10;
     });
-    values = cfg.opts.map((o, i) => (passed && !cfg.feasible[i] ? '不合格' : isLower ? `误差 ${o.metric}` : `${o.metric}/10`));
+    values = cfg.opts.map((o, i) => (passed && !cfg.feasible[i] ? '超限' : isLower ? `误差 ${o.metric}` : `${o.metric}/10`));
     labels = cfg.opts.map(o => `${o.ms} ms · ${o.cost} 点`);
     note = isLower
-      ? '⚠ 注意评分方向反转：本题如 Synth CRPS 指标，误差越低越好！先筛时限与预算，再找最小误差。'
-      : '三台矿机可选一台。更换任务编号会随机切换「高分优先」与「低误差优先」两种规则。';
+      ? '⚠ 评分方向已反转：本题如 Synth CRPS 指标，误差越低越好！先筛时限与预算，再选最小误差。'
+      : '切换新合约编号会随机出现「高分优先 ↑」与「低误差优先 ↓」两种真实子网风格。';
     if (passed) leader = cfg.winner;
   }
 
+  $('#location').textContent = ['新手港', '验算湾', '共识海峡', '四账港湾', '满员港 · SN21', '远航区 · ' + seed][stage];
   $('#nameplates').innerHTML = names
     .map(
       (n, i) =>
-        `<span class="plate ${stage === 0 && i === 0 ? 'own' : ''} ${passed && leader === i ? 'won' : ''}">${leader === i ? star : ''}${n}${
-          stage === 0 && i === 0 ? ' · 你' : ''
+        `<span class="plate ${stage === 0 && i === 0 ? 'own' : ''} ${passed && leader === i ? 'won' : ''} ${
+          alertIdx === i ? 'alert' : ''
+        }">${leader === i && alertIdx !== i ? star : ''}${n}${stage === 0 && i === 0 ? ' · 你' : ''}${
+          alertIdx === i ? ' · 0%' : ''
         }</span>`
     )
     .join('');
   $('#meter-title').textContent = title;
   const meterHeads =
     stage === 3
-      ? [
-          `${ico('medium')} 桶份额`,
-          `${ico('coin')} 协议账`,
-          `${ico('shield')} 现金账`
-        ]
+      ? [`${ico('medium')} 桶份额`, `${ico('coin')} 协议账`, `${ico('shield')} 现金账`]
       : names.map((n, i) => `${face(i)}${n}`);
   $('#meters').innerHTML = meterHeads
     .map(
@@ -387,196 +1033,256 @@ function board() {
 }
 
 const hints = [
-  '先排除超过时限的模型。剩下的能按时交付，谁答对的题最多？',
-  '2、4、6 都在公开样例里。试试 7 或 11，比较三个输出和 2 倍应答。一次失败只判本轮，不能直接认定恶意。',
-  '每位矿工按列单独算上限。支持薄荷 100% 的只有 C（35% 不足一半），加上 B 的 30% 才有 65% 支持至少 20%。',
-  '把四本账拆开：学习星不可兑币、Alpha 不是 TAO、客户付给平台的钱没有分账协议就不能推出矿工现金收入。',
-  '先排除仍在保护期的节点（经过区块 < 保护期；等于保护期时保护已结束），再选淘汰分最低者。快照排查则看谁的格式和请求全过、只是周期未更新。',
-  '先检查时限和预算两项上限（等于上限仍合格），再确认本题是「答对越多越好」还是「误差越低越好」！'
+  '先划掉超过当前截止线的核心芯片；在能按时送达的方案里，谁答对的题最多？',
+  '2、4、6 都在公开样例里。试着发一个 7 或 11，再对照左侧记录看看谁的输出不是 2 倍。',
+  '按列单独算上限：支持薄荷 100% 的只有 C（35% 不足 50%），加上 B 的 30% 才有 65% 支持至少 20%。',
+  '把四张账本分开看：学习星不兑币、Alpha 不等于 TAO、客户给平台的钱没有分账协议就不能推算矿工现金。',
+  '保护期边界：经过区块 < 保护期才受保护（等于 10,800 时保护刚好结束）；快照排查则看谁请求和格式全过、仅因本轮未结算。',
+  '第一步先筛掉超时或超预算的机器（等于上限仍合格），第二步务必确认本题是「越高越好 ↑」还是「误差越低越好 ↓」！'
 ];
 
 const btn = (action, label, cls = 'cta', value = '', disabled = false) =>
   `<button type="button" class="${cls}" data-act="${action}" data-v="${value}" ${disabled ? 'disabled' : ''}>${label}</button>`;
-const opts = (list, act = 'pick', selected = pick, compact = false) =>
+
+const actionCards = (list, act = 'pick', selected = pick, compact = false) =>
   `<div class="choices ${compact ? 'compact' : ''}">${list
-    .map((s, i) => `<button class="option" data-act="${act}" data-v="${i}" aria-pressed="${selected === i}">${s}<span class="radio"></span></button>`)
+    .map(
+      (item, i) =>
+        `<button class="option" data-act="${act}" data-v="${i}" aria-pressed="${selected === i}"><div class="opt-main">${item}</div><span class="sel-badge">${
+          selected === i ? '已选中' : '选择'
+        }</span></button>`
+    )
     .join('')}</div>`;
-const matches = (extra = []) => opts(names.map((n, i) => `${face(i)}<strong>${n}</strong>${extra[i] || ''}`), 'pick', pick, true);
-const rule = (s, icon = 'book') => `<div class="rule">${ico(icon)} ${s}</div>`;
+
+const botCards = (extra = []) =>
+  actionCards(names.map((n, i) => `${face(i)}<div class="opt-copy"><strong>${n}</strong>${extra[i] || ''}</div>`), 'pick', pick, true);
+const ruleBox = (s, icon = 'book', reverse = false) => `<div class="rule ${reverse ? 'reverse' : ''}">${ico(icon)} ${s}</div>`;
 const promptTxt = s => `<p class="prompt">${s}</p>`;
-const intro = s => `<p class="intro">${s}</p>`;
-function explain() {
+const introTxt = s => `<p class="intro">${s}</p>`;
+
+function explainBox() {
   if (!outcome) return '';
-  return `<div class="feedback ${passed ? 'good' : ''}"><h3>${passed ? star + successTitle : '再试一次'}</h3>${outcome}</div>`;
+  return `<div class="feedback ${passed ? 'good' : ''}"><h3>${passed ? star + successTitle : '📡 实验观测结果'}</h3>${outcome}</div>`;
 }
-const actionBar = (label, disabled = pick === -1) => `<div class="actionbar">${btn('run', ico('play') + label, 'cta', '', disabled)}</div>`;
 
 function panel() {
+  if (!$('#mission')) return;
+  const isle = IsleData.islands[stage];
+  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
   let title,
     content = '',
     task = '',
     extra = '';
-  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
+
+  const termBar = `<div class="term-strip"><span class="fine">本岛词条：</span>${isle.terms
+    .map(t => `<button class="term-pill" data-act="term" data-v="${esc(t)}">${esc(t)}</button>`)
+    .join('')}</div>`;
 
   if (stage === 0) {
-    title = limit === 800 ? '多给 300 ms，答案会变吗？' : limit === 300 ? '缩紧到 300 ms，谁还活着？' : '十题全对，为什么是零分？';
+    title = limit === 800 ? '放宽到 800 ms，格局反转了吗？' : limit === 300 ? '缩紧到 300 ms，谁还活着？' : '十题全对，为什么系统给了零分？';
     content =
       limit === 800
-        ? intro('还是同一批交付任务，对手不变，只放宽截止时限到 800 ms。现在哪台模型能拿最高份额？') +
-          rule('<strong>限时 800 ms</strong>。按时交卷每对 1 题得 1 分，整批超时得 0 分。', 'clock')
+        ? introTxt('同样一批任务与对手，现在把直播截单线放宽到 800 ms。换一块核心芯片试试看！') +
+          ruleBox('<strong>当前截单线：≤ 800 ms</strong>。按时交付每对 1 题得 1 分，超时整批归零。', 'clock')
         : limit === 300
-        ? intro('现在把时限收紧到 300 ms！对手薄荷（390 ms）也会受影响，重新检查全员有效性。') +
-          rule('<strong>限时 300 ms</strong>。只有耗时 ≤ 300 ms 的矿工保留有效分。', 'clock')
-        : intro('你是矿工小橘，负责交付一批任务。验证者按下方规则打分，换个模型赢过两位对手。') +
-          `<div class="analogy-note"><strong>${lens.name}类比：</strong>${lens.hook}<small>${lens.limit}</small></div>` +
-          rule('<strong>限时 500 ms</strong>（半秒）。按时交卷每对 1 题得 1 分，整批超时得 0 分。', 'clock');
+        ? introTxt('把截单线压紧到 300 ms！留意左侧：连对手薄荷（390 ms）也会受影响。') +
+          ruleBox('<strong>极限截单线：≤ 300 ms</strong>。只有耗时 ≤ 300 ms 的矿工保留有效分。', 'clock')
+        : introTxt(isle.brief) +
+          termBar +
+          `<div class="analogy-note"><strong>${esc(lens.name)}视角：</strong>${esc(lens.hook)}<small>${esc(lens.limit)}</small></div>` +
+          ruleBox('<strong>当前截单线：≤ 500 ms（半秒）</strong>。按时交付每对 1 题得 1 分，超时整批计 0 分。', 'clock');
+
+    const coreMeta = [
+      { label: '闪电芯', icon: 'fast', desc: '极速轻量，但容易漏题' },
+      { label: '均衡芯', icon: 'medium', desc: '稳健平衡准确与时延' },
+      { label: '深思芯', icon: 'deep', desc: '满分精度，但计算较慢' }
+    ];
     task =
-      promptTxt('为小橘选择模型') +
-      opts(Isle.modes.map((m, i) => `${ico(['fast', 'medium', 'deep'][i])}<strong>${m.name}</strong><span class="num">${m.hit} / 10　${m.ms} ms</span>`)) +
-      actionBar('部署并重跑');
+      promptTxt('🔧 为小橘装配 AI 核心') +
+      actionCards(
+        Isle.modes.map(
+          (m, i) =>
+            `${ico(coreMeta[i].icon)}<div class="opt-copy"><strong>${coreMeta[i].label}</strong><div class="spec-bars"><span class="spec-pill">${
+              m.hit
+            }/10 题</span><span class="spec-pill ${m.ms > limit ? 'warn' : ''}">${m.ms} ms${m.ms > limit ? ' · 超时' : ''}</span></div></div>`
+        )
+      ) +
+      `<div class="actionbar">${btn('run', ico('play') + '装配并启动本轮交付', 'cta', '', pick === -1)}</div>`;
+
     if (passed) {
       extra =
         limit === 500
-          ? btn('relax', '改成 800 ms', 'secondary') + btn('tighten', '压到 300 ms', 'secondary')
+          ? btn('relax', '试 800 ms 反转', 'secondary') + btn('tighten', '试 300 ms 极限', 'secondary')
           : btn('replay', '回到 500 ms', 'secondary');
     }
   } else if (stage === 1) {
-    title = '最快的矿工只会背题？';
+    title = '最快的矿工，其实只会背题？';
     content =
-      intro('现在你坐到验证者席位。三位矿工都通过了公开样例 2、4、6。出一道新题，抓出不能泛化的实现，并保护等价正确写法。') +
-      rule('输入整数 x，矿工须返回 <strong>2 倍</strong>。全对才有分，越快分越高；小橘用 <code>2*x</code>、葡萄用 <code>x+x</code> 均为合法解。');
+      introTxt(isle.brief) +
+      termBar +
+      ruleBox('输入整数 x，矿工须返回 <strong>2 倍</strong>。全对才有分，越快分越高；小橘（<code>2*x</code>）与葡萄（<code>x+x</code>）双双受保护。');
     task =
-      `<label class="prompt inline" for="sample">出题 · 1 至 99 的整数</label>
+      `<label class="prompt inline" for="sample">🔭 灯塔抽测仪 · 发出 1–99 新整数</label>
       <form id="probe" class="sampler"><input type="number" id="sample" min="1" max="99" required step="1" value="${replayed ? sample : 7}">${btn(
         'random',
-        '换一题',
+        '随机新数',
         'sm'
-      )}<button type="submit">发给矿工</button></form>` +
+      )}<button type="submit">发出抽测光束</button></form>` +
       (replayed
-        ? promptTxt('谁在新样本上失手了？') + matches(Isle.probe(sample).answers.at(-1).map(n => `<span class="num">输出 ${n}</span>`)) + actionBar('提交判定')
-        : `<p class="status">已有公开样例为 2、4、6。发送一个新整数后对照测试记录再判定。</p>`);
+        ? promptTxt('对照左侧抽测记录，标记本轮不合格的矿工岛') +
+          botCards(Isle.probe(sample).answers.at(-1).map(n => `<small>新题输出：<code>${n}</code></small>`)) +
+          `<div class="actionbar">${btn('run', ico('play') + '记录本轮抽检结论', 'cta', '', pick === -1)}</div>`
+        : `<p class="status">公开样例只有 2、4、6。先向三座小岛发出一道未公开的新整数，亲眼看看谁露馅！</p>`);
   } else if (stage === 2) {
     const v = Isle.vote(stake);
-    title = '一张满分票能改变冠军吗？';
+    title = '一张 100% 偏心票，能操控冠军吗？';
     content =
-      intro('换到网络共识视角。验证者 C 把 100% 权重都给了薄荷。网络按有效权益计算每列支持上限。') +
+      introTxt(isle.brief) +
+      termBar +
       chart(
         ['验证者 · 权益', ...colTitles],
         v.w.map((row, i) => [['A', 'B', 'C'][i] + ' · ' + pct(v.s[i]), ...row.map(pct)]),
         true
       ) +
-      rule('对每位矿工，保留至少 <strong>50% 有效权益</strong> 支持的最高权重（κ = 0.5），超出的异常高分会被裁掉。');
+      ruleBox('简化 Yuma（<strong>κ = 0.5</strong>）：对每位矿工，保留至少 50% 有效权益支持的最高权重，异常高分会被裁掉。');
     if (passed) {
-      extra = btn('math', '逐行复算', 'secondary');
-      content += `<div class="segments">${[35, 55]
-        .map(n => `<button data-act="stress" data-v="${n}" aria-pressed="${stake === n}">C 占 ${n}% 权益</button>`)
-        .join('')}</div>`;
+      extra = btn('math', '逐行核对算式', 'secondary');
+      content += `<p class="prompt">🎚️ 权益边界实验：拉动验证者 C 的有效权益</p>
+        <div class="segments">${[35, 55]
+          .map(n => `<button data-act="stress" data-v="${n}" aria-pressed="${stake === n}">C 占 ${n}% 权益${n === 55 ? '（过半边界）' : ''}</button>`)
+          .join('')}</div>`;
     } else {
-      task = promptTxt('裁剪并汇总后，谁拿第一？') + matches() + actionBar('运行 Yuma 裁剪');
+      task =
+        promptTxt('🔮 先做个直觉预测：裁剪汇总后，哪座岛会领先？') +
+        botCards() +
+        `<div class="actionbar">${btn('run', ico('play') + '启动 Yuma 裁剪引擎', 'cta', '', pick === -1)}</div>`;
     }
   } else if (stage === 3) {
     title = '客户付 100 元，你稳赚 37.5 元吗？';
     content =
-      intro('小橘拿到能力星、9/10 任务分和 37.5% 模拟矿工桶份额；同时有位客户付给字幕平台 100 元。下面哪句判断是严谨的？') +
-      rule('四本账原则：<strong>学习记录 / 任务表现 / 协议 Alpha 分配 / 客户商业收支</strong>彼此独立，缺证据的格子必须填「未知」。', 'coin');
+      introTxt(isle.brief) +
+      termBar +
+      ruleBox('四本账原则：<strong>学习记录 / 任务表现 / 协议 Alpha / 客户商业收支</strong>严格分账，缺证据必须写「未知」。', 'coin');
     if (passed) {
-      content += `<p class="prompt">压力测试：改动一个条件看四本账怎么变</p>
+      content += `<p class="prompt">🎚️ 商业压力测试：拨动变量看四本账如何分化</p>
         <div class="segments">
           <button data-act="ledger-rivals" aria-pressed="${ledgerState.rivalsUp}">${ledgerState.rivalsUp ? '对手已升至 10/10' : '对手升至 10/10'}</button>
           <button data-act="ledger-bucket" aria-pressed="${ledgerState.bucketPct === 35}">矿工桶 ${ledgerState.bucketPct}%</button>
-          <button data-act="ledger-rework" aria-pressed="${ledgerState.reworkUp}">${ledgerState.reworkUp ? '返工飙升至 190 (亏)' : '模拟返工飙升'}</button>
+          <button data-act="ledger-rework" aria-pressed="${ledgerState.reworkUp}">${ledgerState.reworkUp ? '返工飙升至 190 (亏损)' : '模拟返工飙升'}</button>
         </div>`;
-      extra = btn('atlas-rewards', '看七层奖励与合规', 'secondary');
+      extra = btn('nav', '去概念启蒙看合规与奖励', 'secondary', 'concepts');
     } else {
       task =
-        promptTxt('选出唯一不混账的结论') +
-        opts(
+        promptTxt('🔍 账本验真台：点选唯一没有混账的说法') +
+        actionCards(
           [
-            '<strong>稳赚 37.5 元</strong><span class="num">100 元 × 37.5%</span>',
-            '<strong>拿 153.75 TAO</strong><span class="num">Alpha 等同 TAO</span>',
-            '<strong>仅确知 153.75 α</strong><span class="num">现金与净利未知</span>'
+            `<div class="opt-copy"><strong>稳赚 37.5 元现金</strong><small>算法：客户 100 元 × 37.5%</small></div>`,
+            `<div class="opt-copy"><strong>净得 153.75 TAO</strong><small>假设：子网 Alpha 直接等于 TAO</small></div>`,
+            `<div class="opt-copy"><strong>仅确知 153.75 α（默认桶）</strong><small>现金分账与真实净利均属未知</small></div>`
           ],
           'pick',
           pick,
           true
         ) +
-        actionBar('核对四本账');
+        `<div class="actionbar">${btn('run', ico('play') + '核验四本账声明', 'cta', '', pick === -1)}</div>`;
     }
   } else if (stage === 4) {
-    content = `<div class="segments">
-      <button data-act="ops-mode" data-v="0" aria-pressed="${opsMode === 'immunity'}">A · 保护期边界 (SN21)</button>
-      <button data-act="ops-mode" data-v="1" aria-pressed="${opsMode === 'snapshot'}">B · 零分快照排查</button>
-    </div>`;
+    content =
+      `<div class="segments">
+        <button data-act="ops-mode" data-v="0" aria-pressed="${opsMode === 'immunity'}">诊室 A · 席位保护期 (SN21)</button>
+        <button data-act="ops-mode" data-v="1" aria-pressed="${opsMode === 'snapshot'}">诊室 B · 三零分快照排错</button>
+      </div>` + termBar;
     if (opsMode === 'immunity') {
-      title = '满员了，谁会失去 UID 席位？';
+      title = '港口满员了，谁会让出 UID 席位？';
       content +=
-        intro('子网 256/256 满员时来了新注册者。UID 是席位而非资产。按当时 SN21 保护期参数，判断谁会让出席位。') +
-        rule(`<strong>保护期 ${opsImmunity.toLocaleString('en-US')} 个区块。</strong>先排除保护中节点（经过区块 &lt; 保护期），再淘汰其余最低分。`);
+        introTxt('256/256 满员时新船入港。UID 是可被替换的席位而非永久资产。根据当前保护期参数，找出让出席位的节点。') +
+        ruleBox(`<strong>当前保护期：${opsImmunity.toLocaleString('en-US')} 个区块</strong>。先排除保护中（驻港块数 &lt; 保护期），再淘汰其余最低分。`);
       task =
-        promptTxt('选择被替换的节点') +
-        matches(candidates.map(c => `<span class="num">${c.age.toLocaleString('en-US')} 块 · ${c.score} 分</span>`)) +
-        '<p class="status">假定普通节点、无平分、非保护候选足够。等于保护期时保护已结束。</p>' +
-        actionBar('模拟新注册');
+        promptTxt('⚓ 选择会被替换的泊位节点') +
+        botCards(candidates.map(c => `<small>已驻港 ${c.age.toLocaleString('en-US')} 块 · 淘汰分 ${c.score} 分</small>`)) +
+        '<p class="status">边界提醒：经过区块恰好等于保护期时，保护已经结束。</p>' +
+        `<div class="actionbar">${btn('run', ico('play') + '模拟新节点入港', 'cta', '', pick === -1)}</div>`;
       extra =
         btn('ops-boundary', opsImmunity === 10800 ? '试 10,801 块边界' : '回到 10,800 块', 'secondary') +
-        btn('ops-mode', '做快照排查', 'secondary', '1');
+        btn('ops-mode', '进入诊室 B：快照排查', 'secondary', '1');
     } else {
-      title = '三人上轮都是 0%，该换显卡吗？';
+      title = '三人快照都是 0%，该立刻换显卡吗？';
       content +=
-        intro('对照左侧虚构快照（NetUID 88 · 区块 12,000）：甲、乙、丙上轮份额均为 0%。请问哪位节点本轮格式和时限全过，最应先查「结算周期与上轮日志」而非换硬件？') +
-        rule('链上 Metagraph 快照不能直接替代服务与评测日志；先分清<strong>无请求 / 字段错 / 周期未更新</strong>。');
+        introTxt('对照左侧虚构快照（NetUID 88）：三台节点上轮份额全是 0%。找出「本轮请求与格式全过、最应先查结算周期而非换硬件」的节点。') +
+        ruleBox('链上 Metagraph 快照不能替代服务日志：先分清<strong>无请求 / 字段错 / 周期滞后</strong>再动手。');
       task =
-        promptTxt('选出「应先查结算周期与更新滞后」的节点') +
-        matches(Isle.snapshotCases.map(c => `<span class="num">UID ${c.uid} · ${c.valid}/${c.reqs}</span>`)) +
-        actionBar('提交排查判断');
-      extra = btn('ops-mode', '回保护期边界', 'secondary', '0');
+        promptTxt('🩺 选出应先查「结算周期与滞后」的节点') +
+        botCards(Isle.snapshotCases.map(c => `<small>UID ${c.uid} · 合格 ${c.valid}/${c.reqs} · ${c.log}</small>`)) +
+        `<div class="actionbar">${btn('run', ico('play') + '提交运维诊断单', 'cta', '', pick === -1)}</div>`;
+      extra = btn('ops-mode', '回到诊室 A：保护期', 'secondary', '0');
     }
   } else {
     const isLower = cfg.dir === 'lower';
-    title = isLower ? '评分反向了！你还会选吗？' : '换个子网，你还会选吗？';
+    title = isLower ? '评分反向了！误差越低越好 ↓' : '陌生新合约 · 领航实战考验';
     content =
-      intro('面对陌生任务，选出最优可行矿机，并指出可迁移到任何子网的通用判断法则。') +
-      rule(
-        `<strong>${cfg.task} · 限时 ${cfg.ms} ms · 预算 ${cfg.cost} 点</strong><br>超出任一上限即淘汰。合格者按${
-          isLower ? '<strong>误差越低越好</strong>' : '<strong>答对越多越好</strong>'
-        }排序。`
+      introTxt(isle.brief) +
+      termBar +
+      ruleBox(
+        `<strong>${cfg.task}</strong><br>双硬约束：<strong>限时 ≤ ${cfg.ms} ms</strong> · <strong>预算 ≤ ${cfg.cost} 点</strong>（超限即淘汰）<br>评分方向：${
+          isLower ? '<strong>↓ 误差越低越好（Synth CRPS 风格）</strong>' : '<strong>↑ 答对越多越好</strong>'
+        }`,
+        'deep',
+        isLower
       );
     task =
-      matches(cfg.opts.map(c => `<span class="num">${isLower ? '误差 ' + c.metric : c.metric + '/10'} · ${c.ms} ms · ${c.cost} 点</span>`)) +
-      promptTxt('你依据的通用法则') +
-      opts(
-        ['永远选数字最大的那一项', '先过时限与预算上限，再按本题评分方向选最优', '只看耗时，越快越好'].map(t => `<strong>${t}</strong>`),
+      promptTxt('① 指定承接本合约的矿机') +
+      botCards(
+        cfg.opts.map(
+          c =>
+            `<div class="spec-bars"><span class="spec-pill">${isLower ? '误差 ' + c.metric : c.metric + '/10'}</span><span class="spec-pill ${
+              c.ms > cfg.ms ? 'warn' : ''
+            }">${c.ms} ms</span><span class="spec-pill ${c.cost > cfg.cost ? 'warn' : ''}">${c.cost} 点</span></div>`
+        )
+      ) +
+      promptTxt('② 勾选你依据的通用领航准则') +
+      actionCards(
+        ['永远选数字最大的那一项', '先过时限与预算红线，再按本题评分方向选最优', '只看速度，越快越好'].map(
+          t => `<div class="opt-copy"><strong>${t}</strong></div>`
+        ),
         'reason',
         reason,
         true
       ) +
-      actionBar('验证迁移方案', pick === -1 || reason === -1);
-    extra = btn('another', '换一组新题', 'secondary');
+      `<div class="actionbar">${btn('run', ico('play') + '确认领航接单方案', 'cta', '', pick === -1 || reason === -1)}</div>`;
+    extra = btn('another', '换一组随机新合约', 'secondary');
   }
 
+  const takeawayHtml = passed
+    ? `<div class="takeaway-box"><strong>✦ ${esc(isle.takeawayTitle)}</strong>${esc(isle.takeawayBody)}</div>`
+    : '';
+
   const tail = passed
-    ? `<div class="actionbar">${extra}${btn('next', (stage === STAGE_COUNT - 1 ? '查看成长地图' : '下一关') + ico('arrow'))}</div>`
+    ? `${takeawayHtml}<div class="actionbar">${extra}${btn(
+        'next',
+        (stage === STAGE_COUNT - 1 ? '查看毕业成长档案' : `下一站：${IsleData.islands[stage + 1].code} ${IsleData.islands[stage + 1].port}`) +
+          ico('arrow')
+      )}</div>`
     : task +
-      btn('hint', ico('light') + (hint ? '收起提示' : '给我一点提示'), 'hint') +
+      btn('hint', ico('light') + (hint ? '收起向导提示' : '问问向导小橘'), 'hint') +
       (hint
-        ? `<p class="coach">${
+        ? `<div class="coach"><img src="${portraits[0]}" alt=""><div><strong>小橘提示：</strong>${
             stage === 0 && limit === 800
-              ? '三种模型都 ≤ 800 ms，再比较谁答对最多。'
+              ? '三种核心都 ≤ 800 ms，现在比谁答对最多就好！'
               : stage === 0 && limit === 300
-              ? '先看谁 ≤ 300 ms：深思、均衡和薄荷全超时了！'
+              ? '先划掉超过 300 ms 的：深思、均衡和对手薄荷全超时啦！'
               : hints[stage]
-          }</p>`
+          }</div></div>`
         : '');
 
-  $('#mission').innerHTML = `<div class="section-head"><span class="tag">${
-    stage === 0 ? face(0) : ico(['', 'shield', 'medium', 'coin', 'flag', 'deep'][stage])
-  } ${Isle.roles[stage]}</span><span class="level">第 ${stage + 1} / ${STAGE_COUNT} 关</span></div><h1>${title}</h1>${content}${explain()}${tail}`;
-}
-
-function draw() {
-  nav();
-  board();
-  panel();
+  $('#mission').innerHTML = `
+    <div class="section-head">
+      <span class="tag">${stage === 0 ? face(0) : ico(['', 'shield', 'medium', 'coin', 'flag', 'deep'][stage])} 扮演：${esc(isle.role)}</span>
+      <span class="level">岛 ${isle.code} / 0${STAGE_COUNT} · 解锁「${esc(isle.gift)}」</span>
+    </div>
+    <h1>${title}</h1>
+    ${content}
+    ${explainBox()}
+    ${tail}`;
 }
 
 function updateProbe(x) {
@@ -585,9 +1291,11 @@ function updateProbe(x) {
   pick = -1;
   replayed = true;
   since = performance.now();
-  outcome = d.isNovel ? '' : '这道题已经出现过（属于公开样例 2、4、6），三位矿工都会。请换一个新整数！';
+  outcome = d.isNovel ? '' : '这道数属于公开样例（2、4、6），三位矿工早就背过了。换一个未出现过的新整数试试！';
   if (outcome) replayed = false;
-  draw();
+  board();
+  panel();
+  redrawCanvas();
   beep([330, 440]);
 }
 
@@ -605,7 +1313,7 @@ function result(ok, yes, no) {
   outcome = ok ? yes : no;
   if (profile.first[stage] === null) profile.first[stage] = ok && !usedHelp;
   if (ok) {
-    successTitle = profile.done[stage] ? '复盘成功 · 已获星' : `${Isle.skills[stage]}星 · 岛上新增${gifts[stage]}`;
+    successTitle = profile.done[stage] ? '沙盒复盘成功 · 已点亮本岛' : `岛屿新发现 · 建起「${gifts[stage]}」！`;
     profile.done[stage] = true;
     if (stage === STAGE_COUNT - 1 && !profile.due) profile.due = Date.now() + day;
     else if (stage === STAGE_COUNT - 1 && Date.now() >= profile.due && !usedHelp && attempts === 1 && seed !== profile.lastSeed) {
@@ -622,8 +1330,10 @@ function result(ok, yes, no) {
   }
   save();
   since = performance.now();
-  draw();
-  redraw();
+  syncHeader();
+  board();
+  panel();
+  redrawCanvas();
 }
 
 function run() {
@@ -634,32 +1344,32 @@ function run() {
     if (limit === 800) {
       result(
         model === 2,
-        '放宽到 800 ms 后，原来超时的深思模型按时交卷，10 ÷ 25 = 40% 反超！最优策略永远取决于当前任务约束。',
-        '这个模型虽然按时交付，但 800 ms 让答对 10 题的深思模型也合格了。'
+        '放宽到 800 ms 后，原来超时的深思芯按时送达，以 10 ÷ 25 = 40% 反超！最优策略永远由当前子网约束定义。',
+        '这块核心虽然按时送达，但 800 ms 下答对 10 题的深思芯也合格了——再换装深思芯看看份额变化！'
       );
       return;
     }
     if (limit === 300) {
       result(
         model === 0,
-        '300 ms 下只有闪电（120 ms）和葡萄（240 ms）合格，薄荷（390 ms）也超时出局！小橘拿到 6 ÷ 13 = 46.2%，保住有效交付。',
-        '在 300 ms 下该模型已超时得 0 分，同时别忘了薄荷也会受时限变化影响！'
+        '300 ms 极限下只有闪电芯（120 ms）和葡萄（240 ms）合格，薄荷（390 ms）也超时出局！小橘拿到 6 ÷ 13 = 46.2%。',
+        '在 300 ms 截单线下该核心已超时计 0 分；留意左侧，对手薄荷也受时限影响出局了！'
       );
       return;
     }
     result(
       Isle.best(d.shares) === 0,
-      '少答对 1 题反而夺冠！420 ms 满足时限拿到 9 分，三人合计 24 分，小橘分到 9 ÷ 24 = 37.5%。试试把时限改成 800 ms 或 300 ms！',
+      '少答对 1 题反而拿下第一！420 ms 满足半秒截单线拿到 9 分，三人合计 24 分，小橘占 9 ÷ 24 = 37.5%。试试点下方按钮切换 800 ms 或 300 ms 看反转！',
       model === 2
-        ? '760 ms 超出 500 ms 时限，10 题全对也得 0 分。先满足交付约束再追求准确。'
-        : '120 ms 很快但只答对 6 题，本题无额外速度加分，薄荷拿了 8 分。'
+        ? '你抓住了满分精度，但 760 ms 超出 500 ms 截单线 260 ms，整批计 0 分。先满足时限红线再选高分！'
+        : '闪电芯 120 ms 确实很快，但只答对 6 题，本题按时前提下看答对题数，薄荷拿了 8 分。试试更均衡的核心？'
     );
   } else if (stage === 1) {
     const r = Isle.probe(sample);
     result(
       replayed && !r.passed[pick],
-      `输入 ${sample} 应得 ${sample * 2}，薄荷返回 0，份额从 57.1% 归零；而使用 2*x 的小橘与 x+x 的葡萄双双通过。一次失败可判本轮不合格，定性作弊仍需独立复测。`,
-      '看测试记录最后一行：谁的输出不等于输入的 2 倍？'
+      `新输入 ${sample} 应返回 ${sample * 2}，薄荷返回 0 瞬间归零；而使用 2*x 的小橘与 x+x 的葡萄双双通过。记住：一次失手判本轮不合格，定性作恶仍需独立复测。`,
+      '对照左侧测试表最后一行：哪一座岛的输出不等于输入的 2 倍？'
     );
   } else if (stage === 2) {
     const v = Isle.vote(stake);
@@ -667,15 +1377,15 @@ function run() {
     result(
       pick === Isle.best(v.shares),
       consensusText(),
-      '看裁剪结果：C 只有 35% 有效权益，撑不起薄荷的 100% 权重，上限被压到 20%。点「怎么算的」逐行复核。'
+      '看左侧裁剪动画：C 仅占 35% 有效权益，撑不起薄荷的 100% 权重，上限被压到 20%，小橘顺势反超！可点「怎么算的」逐行核验。'
     );
   } else if (stage === 3) {
     result(
       pick === 2,
-      '拆账非常清醒！1,000 α × 41% × 37.5% = 153.75 α（仅在默认桶假设下成立）；Alpha 不能直接当 TAO，客户付给平台的 100 元也推不出矿工现金。点下方按钮试试对手升级与返工亏损！',
+      '拆账非常清醒！1,000 α × 41% × 37.5% = 153.75 α（仅在默认桶假设下成立）；Alpha ≠ TAO，客户付给平台的 100 元也推不出矿工现金。拨动下方压力测试按钮看看商业账何时转亏！',
       pick === 0
-        ? '客户 100 元付给了字幕平台，没有分账协议不能拿矿工桶比例乘客户账单。'
-        : '子网发放的是各自的 Alpha(α)，不同子网的 Alpha 不等值，更不等于 TAO。'
+        ? '客户 100 元付给了字幕平台，没有明确分账协议，不能拿矿工桶份额直接乘客户账单。'
+        : '子网发放的是各自的 Alpha(α)，不同子网的 α 不等值，更不能直接等同为 TAO。'
     );
   } else if (stage === 4) {
     if (opsMode === 'immunity') {
@@ -683,19 +1393,19 @@ function run() {
       result(
         pick === target,
         opsImmunity === 10800
-          ? '准确！经过 10,800 块时薄荷保护刚好结束，3 分低于葡萄的 5 分；小橘虽仅 1 分但仍在保护期。试试切到 10,801 块边界或点「做快照排查」！'
-          : '保护期改为 10,801 块后，薄荷（10,800 块）重新受保护，此时淘汰唯一非保护节点葡萄！',
+          ? '调度准确！经过 10,800 块时薄荷保护刚好到期，3 分低于葡萄的 5 分；小橘虽仅 1 分但仍在保护期。试试切到 10,801 块边界或进入诊室 B 排错！'
+          : '保护期改为 10,801 块后，薄荷（10,800 块）重新受保护，此时替换唯一非保护节点葡萄！',
         pick === 0
-          ? '小橘仅经过 1,200 块，仍在保护期内。注意边界：经过区块 ≥ 保护期才解除保护。'
-          : '再检查每个节点是否已满保护期，再比较非保护者的淘汰分。'
+          ? '小橘仅驻港 1,200 块，仍在保护期内。注意边界：驻港区块 ≥ 保护期才解除保护。'
+          : '先划掉仍在保护期内的节点，再在其余节点里挑淘汰分最低的。'
       );
     } else {
       result(
         pick === 2,
-        '精准排错！葡萄本轮 30/30 全部通过，问题不是硬件或格式，而是本轮权重尚未结算（Tempo/Epoch 滞后）或需查上轮日志。切忌看到 0% 就盲买显卡！',
+        '运维诊断精准！葡萄本轮 30/30 全过，问题不在显卡或格式，而是本轮权重尚未更新（Tempo/Epoch 滞后）或需查上轮日志。切忌看到 0% 就盲买显卡！',
         pick === 0
-          ? '小橘本轮收到 0 个请求，应先排查可达性、注册状态与协议版本。'
-          : '薄荷收到 30 次请求但 30 次均缺必填字段，应先修响应协议格式。'
+          ? '观测日志：小橘本轮收到 0 个请求，应先排查网络可达性、注册状态与协议版本。'
+          : '观测日志：薄荷收到 30 次请求但全缺必填字段，应先修复响应协议格式。'
       );
     }
   } else if (reason !== -1) {
@@ -704,18 +1414,18 @@ function run() {
       isLower = cfg.dir === 'lower';
     const msg =
       c.ms > cfg.ms
-        ? `用时 ${c.ms} ms 超出 ${cfg.ms} ms 时限。`
+        ? `所选矿机用时 ${c.ms} ms，超出了 ${cfg.ms} ms 截单线。`
         : c.cost > cfg.cost
-        ? `成本 ${c.cost} 点超出 ${cfg.cost} 点预算。`
+        ? `所选矿机成本 ${c.cost} 点，超出了 ${cfg.cost} 点预算线。`
         : pick !== cfg.winner
         ? isLower
-          ? '还有同样合格且误差更低的方案！注意本题误差越低越好。'
-          : '还有同样合格且答对更多的方案。'
-        : '选对了机器！再核对一次你的通用法则能否同时适应高分优先与低误差优先。';
+          ? '这台矿机合格，但还有误差更低的方案！留意本题是「误差越低越好 ↓」。'
+          : '这台矿机合格，但还有答对题数更高的方案。'
+        : '矿机选得很准！再核对一下第 ② 步的通用领航准则能否同时适用高分与低误差场景。';
     result(
       pick === cfg.winner && reason === 1,
-      `${names[cfg.winner]}用时 ${w.ms} ms、成本 ${w.cost} 点，在两项约束内拿下最优（${isLower ? '误差 ' + w.metric : w.metric + '/10'}）。${
-        attempts > 1 || usedHelp ? '下次点「换一组新题」，尝试无提示独立迁移。' : '你已在新情境下独立完成决策与法则解释！'
+      `${names[cfg.winner]}用时 ${w.ms} ms、成本 ${w.cost} 点，在双红线内取得最优（${isLower ? '误差 ' + w.metric : w.metric + '/10'}）。${
+        attempts > 1 || usedHelp ? '可以点「换一组随机新合约」试试无提示一次独立通过！' : '你已在新合约下无提示独立完成迁移！'
       }`,
       msg
     );
@@ -725,153 +1435,40 @@ function run() {
 function consensusText() {
   const v = Isle.vote(stake);
   return stake === 35
-    ? `薄荷从 ${pct(v.raw[1])} 降为 ${pct(v.shares[1])}，小橘（${pct(v.shares[0])}）反超！切到 C 占 55%，亲眼看多数权益偏袒时的裁剪边界。`
-    : `薄荷拿到 ${pct(v.shares[1])}！C 单独过半即可撑住自己的权重，说明裁剪防得了少数抬分，却不能替代对真实质量的独立验证。`;
+    ? `薄荷从 ${pct(v.raw[1])} 被压至 ${pct(v.shares[1])}，小橘（${pct(v.shares[0])}）反超领先！点击下方「C 占 55% 权益」，亲眼见证多数偏袒边界。`
+    : `薄荷飙升至 ${pct(v.shares[1])}！验证者 C 单独过半即可撑住 100% 上限——说明 Yuma 防得了少数抬分，但无法替代对真实质量的独立检验。`;
 }
 
-const dialog = $('#popup');
-function popup(title, html) {
-  $('#dialog-title').textContent = title;
-  $('#inside').innerHTML = html;
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
-}
-function closePopup() {
-  if (dialog.open) dialog.close();
-}
-
-const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
-const official = 'https://www.bittensor.com/docs/';
-const yumaUrl = 'https://guides.learnbittensor.org/learn/yuma-consensus';
-
-/* ==================== ONBOARDING INTERVIEW (Doc 02) ==================== */
-let iv = { goal: 'explain', backgrounds: [], minutes: 10, analogy: profile.analogy, calib500: null, calib800: null };
-function openInterview() {
-  const bg = new Set(iv.backgrounds);
-  const plan = Isle.recommendPlan(iv);
-  popup(
-    '起点访谈 · 30 秒定制你的培养方案',
-    `<p>先了解你的目标和经历，再推荐起点与可跳过内容。今天不用装软件、连钱包或花钱，也可以随时改主意或直接跳过。</p>
-    <div class="row"><strong>快捷体验六类典型学员：</strong></div>
-    <div class="chips">${IsleData.personaPresets
-      .map(p => `<button class="chip" data-act="iv-preset" data-v="${p.id}">${p.name}</button>`)
-      .join('')}</div>
-    <h3>1 · 今天离开这里时，最想带走什么？</h3>
-    <div class="chips">${IsleData.interviewGoals
-      .map(g => `<button class="chip" data-act="iv-goal" data-v="${g.id}" aria-pressed="${iv.goal === g.id}">${g.label}</button>`)
-      .join('')}</div>
-    <h3>2 · 下面哪些事你已经做过？（可多选，不靠自评初中高）</h3>
-    <div class="chips">${IsleData.interviewBackgrounds
-      .map(b => `<button class="chip" data-act="iv-bg" data-v="${b.id}" aria-pressed="${bg.has(b.id)}">${b.label}</button>`)
-      .join('')}</div>
-    <h3>3 · 今天方便学多久？最熟悉哪个类比？</h3>
-    <div class="segments">${[3, 10, 25, 60]
-      .map(m => `<button data-act="iv-min" data-v="${m}" aria-pressed="${iv.minutes === m}">${m === 60 ? '分几天学' : m + ' 分钟'}</button>`)
-      .join('')}</div>
-    <div class="chips">${Object.entries(IsleData.analogies)
-      .map(([k, v]) => `<button class="chip" data-act="iv-analogy" data-v="${k}" aria-pressed="${iv.analogy === k}">${v.name}</button>`)
-      .join('')}</div>
-    <h3>可选 · 一题快速校准（没有排名，答错也给提示）</h3>
-    <div class="card-box">
-      <p>直播字幕限时 <strong>500 ms</strong>，超期整批作废。甲答对 10 条（760 ms），乙答对 9 条（420 ms）。</p>
-      <div class="row">
-        <span>500 ms 选谁？</span>
-        <div class="chips" style="margin:0">
-          <button class="chip" data-act="iv-c500" data-v="a" aria-pressed="${iv.calib500 === 'a'}">甲 (10/10 · 760ms)</button>
-          <button class="chip" data-act="iv-c500" data-v="b" aria-pressed="${iv.calib500 === 'b'}">乙 (9/10 · 420ms)</button>
-        </div>
-      </div>
-      <div class="row">
-        <span>放宽到 800 ms 呢？</span>
-        <div class="chips" style="margin:0">
-          <button class="chip" data-act="iv-c800" data-v="a" aria-pressed="${iv.calib800 === 'a'}">改选甲 (10/10)</button>
-          <button class="chip" data-act="iv-c800" data-v="b" aria-pressed="${iv.calib800 === 'b'}">仍选乙 (9/10)</button>
-        </div>
-      </div>
-    </div>
-    <div class="plan-card">
-      <h3>🎯 你的专属培养单 · ${esc(plan.archetypeName)}</h3>
-      <p><strong>为什么从这里开始：</strong>${esc(plan.reason)}</p>
-      <div class="plan-grid">
-        <div class="plan-box"><b>推荐第一步</b>第 ${plan.startStage + 1} 关「${Isle.levels[plan.startStage]}」<br><small>${esc(plan.paceNote)}</small></div>
-        <div class="plan-box"><b>校准状态与可跳过</b>${esc(plan.diagnosedLevel)}<br><small>${plan.skipSuggestions.map(esc).join('；')}</small></div>
-        <div class="plan-box"><b>今天带走的作品</b>${esc(plan.takeaway)}</div>
-        <div class="plan-box"><b>下一次独立检验</b>${esc(plan.nextCheck)}</div>
-      </div>
-      <p class="fine"><strong>替代路线：</strong>${esc(plan.altRoute)}</p>
-    </div>
-    <div class="row">
-      ${btn('iv-apply', '就从这里开始', 'cta')}
-    </div>
-    <div class="row">
-      ${btn('iv-challenge', '太简单，直接给我陌生挑战', 'secondary')}
-      ${btn('close', '先跳过，自己随便逛', 'secondary')}
-    </div>`
-  );
-}
-
-/* ==================== WORKBENCH: SAIL + COOP + LAB + UGC ==================== */
-let workshopTab = 'sail';
-let routeNum = 78109,
-  hull = 1,
-  parts = [],
-  routeMsg = '',
-  route = Isle.voyage(78109);
-const delta = x => (x > 0 ? '+' + x : String(x));
-
-// Co-op 《失约的字幕》 state
-let coop = {
-  round: 1,
-  r1Ms: 500,
-  r1Cost: 5,
-  r1Pick: -1,
-  r1Checked: false,
-  r2Probes: [],
-  r2Patched: false,
-  r2Checked: false,
-  r3Stake: 35,
-  r3MissingPick: -1,
-  r3Checked: false,
-  r4PayPick: -1,
-  r4JitterPick: -1,
-  r4Checked: false
-};
-
-// UGC Challenge state
-let ugcActive = null; // decoded playable card
-let ugcPick = -1;
-let ugcRes = null;
-let ugcCodeOut = '';
-let ugcErr = '';
-
-let expression = 'x + 2',
-  labPassed = false;
-
-function openWorkshop(tab = workshopTab) {
-  workshopTab = tab;
+/* ==================== VIEW 4: FULL-PAGE WORKSHOP (实战工坊) ==================== */
+function renderWorkshop() {
   const tabs = [
-    ['sail', '改造赛'],
-    ['coop', '合作沙盘'],
-    ['lab', '代码工坊'],
-    ['ugc', '共创挑战']
+    ['sail', '改造赛 · 航线 78109'],
+    ['coop', '合作沙盘 · 《失约的字幕》'],
+    ['lab', '代码工坊 · miner.py'],
+    ['ugc', '共创挑战 · 错题变关卡']
   ];
-  popup(
-    '实战工坊 · 策略、协作、代码与共创',
-    `<div class="segments">${tabs
-      .map(([id, label]) => `<button data-act="ws-tab" data-v="${id}" aria-pressed="${workshopTab === id}">${label}</button>`)
-      .join('')}</div><div id="bench"></div>`
-  );
+  $('#view-workshop').innerHTML = `
+    <div class="page-head">
+      <div>
+        <span class="pill-tag">${ico('flag')} 高阶实践与社区共创</span>
+        <h1 style="margin-top:8px">实战工坊</h1>
+        <p>在这里把学到的直觉变成可复核的作品：帕累托多目标改装、三人角色沙盘、本地 Python 测试与离线共创挑战卡。</p>
+      </div>
+      <button class="sm" data-act="nav" data-v="map">${ico('map')} 回到群岛地图</button>
+    </div>
+    <div class="segments">${tabs
+      .map(([id, label]) => `<button data-act="ws-tab" data-v="${id}" aria-pressed="${ui.workshopTab === id}">${label}</button>`)
+      .join('')}</div>
+    <div id="bench"></div>`;
   paintWorkshop();
 }
 
 function paintWorkshop() {
   if (!$('#bench')) return;
-  const oldTop = dialog.scrollTop;
-  if (workshopTab === 'sail') paintSail();
-  else if (workshopTab === 'coop') paintCoop();
-  else if (workshopTab === 'lab') paintLab();
+  if (ui.workshopTab === 'sail') paintSail();
+  else if (ui.workshopTab === 'coop') paintCoop();
+  else if (ui.workshopTab === 'lab') paintLab();
   else paintUgc();
-  dialog.scrollTop = oldTop;
 }
 
 function setRoute(n) {
@@ -886,7 +1483,7 @@ function setRoute(n) {
 function buildSailShareText() {
   const rec = profile.routes?.[routeNum];
   if (!rec) return `【矿工岛 · 改造赛挑战】航线 ${routeNum}：目标 ≥${route.hit} 题、≤${route.ms} ms、≤${route.cost} 点。不带剧透，看看你能找到几种达标改装？`;
-  return `【矿工岛 · 不泄底战报】航线 ${routeNum}\n已发现 ${rec.builds.length}/${route.wins.length} 种达标改装｜最佳耗时 ${rec.speed} ms｜最低成本 ${rec.cost} 点\n你能不看解法，在预算 ${route.cost} 点内刷新纪录吗？（打开矿工岛 → 改造赛载入 ${routeNum}）`;
+  return `【矿工岛 · 不泄底战报】航线 ${routeNum}\n已发现 ${rec.builds.length}/${route.wins.length} 种达标改装｜最佳耗时 ${rec.speed} ms｜最低成本 ${rec.cost} 点\n你能不看解法，在预算 ${route.cost} 点内刷新纪录吗？（打开矿工岛 → 实战工坊载入 ${routeNum}）`;
 }
 
 function paintSail() {
@@ -899,33 +1496,53 @@ function paintSail() {
     ['成本', b.cost, '点', b.cost <= route.cost]
   ];
   $('#bench').innerHTML = `
-    <div class="sampler"><label for="route-id">航线编号</label><input type="number" id="route-id" required min="0" max="99999" step="1" value="${routeNum}">${btn(
+    <div class="two-col">
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>① 选择机芯与最多 2 张改造卡</h2><span>帕累托多目标构筑</span></div>
+        <div class="sampler"><label for="route-id">航线编号</label><input type="number" id="route-id" required min="0" max="99999" step="1" value="${routeNum}">${btn(
     'load-route',
     '载入',
     'sm'
   )}${btn('new-route', '换一条', 'sm')}</div>
-    <div class="rule">目标：至少答对 <strong>${route.hit} 题</strong>、耗时 ≤ <strong>${route.ms} ms</strong>、成本 ≤ <strong>${
+        <div class="rule">目标合约：至少答对 <strong>${route.hit} 题</strong>、耗时 ≤ <strong>${route.ms} ms</strong>、成本 ≤ <strong>${
     route.cost
-  } 点</strong>。分享编号即可离线复现，同题多解支持最低成本与最快交付双纪录。</div>
-    <div class="segments">${Isle.modes.map((m, i) => `<button data-act="hull" data-v="${i}" aria-pressed="${i === hull}">${m.name}</button>`).join('')}</div>
-    <div class="deck">${Isle.mods
-      .map(
-        (m, i) =>
-          `<button data-act="part" data-v="${i}" aria-pressed="${parts.includes(i)}"><strong>${parts.includes(i) ? '✓ ' : ''}${
-            m.name
-          }</strong><br>${delta(m.hit)} 题　${delta(m.ms)} ms　${delta(m.cost)} 点</button>`
-      )
-      .join('')}</div>
-    <p class="fine">虚构参数。先叠加最多两张卡，再限幅至最多 10 题、最少 60 ms、最少 1 点。</p>
-    <div class="statusline">${stats.map(([k, v, u, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${k}<b>${v} ${u}</b>${ok ? '达标' : '待调整'}</span>`).join('')}</div>
-    ${routeMsg ? `<div class="feedback ${checked ? 'good' : ''}" role="status">${routeMsg}</div>` : ''}
-    ${btn('launch', ico('play') + '试跑合约')}
-    <p class="fine">${
-      record
-        ? `这条航线已收录 ${record.builds.length} / ${route.wins.length} 种合格组合。最佳耗时 ${record.speed} ms，最低成本 ${record.cost} 点。`
-        : '达标后继续寻找最低成本与最快速度两种不同解，并可导出 JSON 由 verify.py 独立复算。'
-    }</p>
-    ${record ? `<div class="share-box">${esc(buildSailShareText())}</div>${btn('copy-sail', '复制不泄底挑战卡', 'sm')}` : ''}`;
+  } 点</strong>。同题支持「最低成本」与「最快交付」双纪录。</div>
+        <p class="prompt">基础机芯</p>
+        <div class="segments">${Isle.modes.map((m, i) => `<button data-act="hull" data-v="${i}" aria-pressed="${i === hull}">${m.name}</button>`).join('')}</div>
+        <p class="prompt">叠加改造卡（至多选 2 张不同卡）</p>
+        <div class="deck">${Isle.mods
+          .map(
+            (m, i) =>
+              `<button data-act="part" data-v="${i}" aria-pressed="${parts.includes(i)}"><strong>${parts.includes(i) ? '✓ ' : ''}${
+                m.name
+              }</strong><br>${delta(m.hit)} 题　${delta(m.ms)} ms　${delta(m.cost)} 点</button>`
+          )
+          .join('')}</div>
+        <p class="fine">虚构教学参数：先叠加最多两张卡，再限幅至最多 10 题、最少 60 ms、最少 1 点。</p>
+      </div>
+
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>② 实时指标与不泄底战报</h2><span>可由 verify.py 外部独立复算</span></div>
+        <div class="statusline">${stats.map(([k, v, u, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${k}<b>${v} ${u}</b>${ok ? '达标' : '待调整'}</span>`).join('')}</div>
+        ${routeMsg ? `<div class="feedback ${checked ? 'good' : ''}" role="status">${routeMsg}</div>` : ''}
+        <div class="actionbar" style="margin-bottom:14px">${btn('launch', ico('play') + '试跑当前改装方案')}</div>
+        <p class="fine">${
+          record
+            ? `航线 ${routeNum} 已收录 <strong>${record.builds.length} / ${route.wins.length}</strong> 种达标组合｜最佳耗时 <strong>${record.speed} ms</strong>｜最低成本 <strong>${record.cost} 点</strong>。`
+            : '达标后可继续探索最低成本与最快交付两种不同解，导出 JSON 后用 <code>python3 verify.py miner-isle.json</code> 独立复核。'
+        }</p>
+        ${
+          record
+            ? `<div class="share-box">${esc(buildSailShareText())}</div><div class="inline">${btn('copy-sail', '复制不泄底挑战卡', 'sm')}${btn(
+                'nav',
+                '去成长档案导出 JSON',
+                'sm',
+                'profile'
+              )}</div>`
+            : ''
+        }
+      </div>
+    </div>`;
 }
 
 function launch() {
@@ -935,7 +1552,7 @@ function launch() {
     if (b.hit < route.hit) issues.push('少答对 ' + (route.hit - b.hit) + ' 题');
     if (b.ms > route.ms) issues.push('超时 ' + (b.ms - route.ms) + ' ms');
     if (b.cost > route.cost) issues.push('超支 ' + (b.cost - route.cost) + ' 点');
-    routeMsg = issues.join('，') + '。试试只换一张卡，观察另外两项指标如何取舍。';
+    routeMsg = '📡 试跑观测：' + issues.join('，') + '。试试只换一张卡，看看另外两项指标怎么取舍。';
     beep([330, 247]);
   } else {
     profile.routes ||= {};
@@ -948,14 +1565,13 @@ function launch() {
     const cheap = Math.min(...route.wins.map(x => x.cost)),
       quick = Math.min(...route.wins.map(x => x.ms));
     routeMsg =
-      (repeats ? '已收录此组合。' : '新组合达标！') +
+      (repeats ? '已收录此组合。' : '🎉 新组合达标！') +
       (b.cost === cheap ? ' 达成最低成本。' : ` 还能节省 ${b.cost - cheap} 点。`) +
       (b.ms === quick ? ' 达成最快速度。' : ` 还能提速 ${b.ms - quick} ms。`);
     save();
     beep();
   }
   paintWorkshop();
-  $('#bench .feedback')?.scrollIntoView({ block: 'nearest' });
 }
 
 function paintCoop() {
@@ -963,7 +1579,9 @@ function paintCoop() {
   const r1 = Isle.coopRound1(coop.r1Ms, coop.r1Cost);
   const r3 = Isle.columnCap([0.1, 0.2, 1.0], coop.r3Stake === 55 ? [24, 21, 55] : [35, 30, 35]);
 
-  let body = `<p>25 分钟多人轮换 / 单人推演沙盘（源自设计文档 05）。依次扮演<strong>交付者 / 验证者 / 客户代表</strong>，四轮打通约束、盲点、单列共识与商业边界。</p>
+  let body = `<div class="section-block">
+    <div class="block-title"><h2>合作沙盘 · 《失约的字幕》</h2><span>单人推演 / 3 人轮换工作坊（约 25 分钟）</span></div>
+    <p class="fine" style="margin-bottom:12px">依次扮演<strong>交付者 / 验证者 / 客户代表</strong>，四轮贯通硬约束、漏判与误伤、单列共识盲点及商业边界。</p>
     <div class="segments">${[1, 2, 3, 4].map(n => `<button data-act="coop-round" data-v="${n}" aria-pressed="${r === n}">第 ${n} 轮</button>`).join('')}</div>`;
 
   if (r === 1) {
@@ -975,12 +1593,17 @@ function paintCoop() {
         <button data-act="coop-r1-env" data-v="560,5" aria-pressed="${coop.r1Ms === 560}">放宽 560ms</button>
         <button data-act="coop-r1-env" data-v="500,3" aria-pressed="${coop.r1Cost === 3}">压预算 3点</button>
       </div>
-      ${opts(r1.plans.map(p => `<strong>${p.name}</strong><span class="num">${p.hit}/10 · ${p.ms}ms · ${p.cost}点</span>`), 'coop-r1-pick', coop.r1Pick, true)}
-      ${btn('coop-r1-check', '揭晓本轮结果', 'cta', '', coop.r1Pick === -1)}
+      ${actionCards(
+        r1.plans.map(p => `<div class="opt-copy"><strong>${p.name}</strong><small>${p.hit}/10 · ${p.ms}ms · ${p.cost}点</small></div>`),
+        'coop-r1-pick',
+        coop.r1Pick,
+        true
+      )}
+      ${btn('coop-r1-check', '揭晓本轮结果', 'cta block', '', coop.r1Pick === -1)}
       ${
         coop.r1Checked
-          ? `<div class="feedback ${coop.r1Pick === r1.winner ? 'good' : ''}"><h3>${
-              coop.r1Pick === r1.winner ? '领航员判断准确！' : '再核对约束条件'
+          ? `<div class="feedback ${coop.r1Pick === r1.winner ? 'good' : ''}" style="margin-top:12px"><h3>${
+              coop.r1Pick === r1.winner ? '领航员判断准确！' : '📡 观测结论'
             }</h3>当前最优为 <strong>${r1.plans[r1.winner].name}</strong>。500ms/5点选灯塔；放宽到 560ms 海鸥反超；压预算到 3点 风铃胜出！</div>`
           : ''
       }</div>`;
@@ -993,20 +1616,20 @@ function paintCoop() {
     ];
     const ok2 = coop.r2Probes.length === 2 && coop.r2Probes.includes(1) && coop.r2Probes.includes(2);
     body += `<div class="card-box"><h4>第 2 轮 · 分数更高，观众却投诉了（验证者视角）</h4>
-      <p>客户反馈：灯塔错的那 1 条是<strong>嘉宾姓名</strong>，风铃错的是无关语气词。下轮要求姓名必对，验证者有 <strong>2 个补测名额</strong>，你会选哪两项？</p>
+      <p>客户反馈：灯塔错的那 1 条是<strong>嘉宾姓名</strong>，风铃错的是无关语气词。验证者有 <strong>2 个补测名额</strong>，你会选哪两项？</p>
       <div class="chips">${probes
         .map((t, i) => `<button class="chip" data-act="coop-r2-probe" data-v="${i}" aria-pressed="${coop.r2Probes.includes(i)}">${t}</button>`)
         .join('')}</div>
-      ${btn('coop-r2-check', '运行补测方案', 'cta', '', coop.r2Probes.length !== 2)}
+      ${btn('coop-r2-check', '运行补测方案', 'cta block', '', coop.r2Probes.length !== 2)}
       ${
         coop.r2Checked
-          ? `<div class="feedback ${ok2 ? 'good' : ''}"><h3>${ok2 ? '校对员直击漏判与误判！' : '还能更稳健'}</h3>推荐选<strong>样本二 + 样本三</strong>：样本二抓新姓名漏判，样本三保护合法变体不误拒！
-            <p style="margin-top:8px">此时客户提议给灯塔加一次姓名核对补丁（+50ms、+1点 → 变为 <strong>10/10 · 490ms · 5点</strong>）。灯塔重回第一，但只剩 <strong>10ms 余量</strong>——埋下第 4 轮抖动悬念！</p></div>`
+          ? `<div class="feedback ${ok2 ? 'good' : ''}" style="margin-top:12px"><h3>${ok2 ? '校对员直击漏判与误判！' : '📡 还可以更稳健'}</h3>推荐选<strong>样本二 + 样本三</strong>：样本二抓新姓名漏判，样本三保护合法变体不误拒！
+            <p style="margin-top:6px">随后给灯塔打入姓名核对补丁（+50ms、+1点 → 变为 <strong>10/10 · 490ms · 5点</strong>），仅剩 <strong>10ms 余量</strong>——埋下第 4 轮抖动悬念！</p></div>`
           : ''
       }</div>`;
   } else if (r === 3) {
     body += `<div class="card-box"><h4>第 3 轮 · 只看一列权重，能算最终份额吗？（网络视角）</h4>
-      <p>新批次只公布<strong>灯塔这一列</strong>的推荐权重：甲(35%权益)给 10%、乙(30%)给 20%、丙(35%)给 100%。按简化 Yuma（κ=0.5）裁剪后，灯塔单列加权和为 <strong>${(
+      <p>新批次只公布<strong>灯塔这一列</strong>的推荐权重：甲(35%)给 10%、乙(30%)给 20%、丙(35%)给 100%。按简化 Yuma（κ=0.5）裁剪后，灯塔单列加权和为 <strong>${(
         r3.weightedSum * 100
       ).toFixed(1)}%</strong>（上限 ${pct(r3.cap)}）。</p>
       <div class="segments">
@@ -1014,36 +1637,51 @@ function paintCoop() {
         <button data-act="coop-r3-stake" data-v="55" aria-pressed="${coop.r3Stake === 55}">丙占 55% (上限 100%)</button>
       </div>
       <p class="prompt">复核员追问：为什么不能把 16.5% 直接报成灯塔的最终矿工份额？</p>
-      ${opts(
-        ['因为还没乘以客户支付的金额', '因为缺少其他矿工列的裁剪加权和（缺少归一化分母）', '因为 16.5% 已经就是最终份额'].map(t => `<strong>${t}</strong>`),
+      ${actionCards(
+        ['因为还没乘以客户支付的金额', '因为缺少其他矿工列的裁剪加权和（缺少归一化分母）', '因为 16.5% 已经就是最终份额'].map(
+          t => `<div class="opt-copy"><strong>${t}</strong></div>`
+        ),
         'coop-r3-pick',
         coop.r3MissingPick,
         true
       )}
-      ${btn('coop-r3-check', '提交网络复盘', 'cta', '', coop.r3MissingPick === -1)}
+      ${btn('coop-r3-check', '提交网络复盘', 'cta block', '', coop.r3MissingPick === -1)}
       ${
         coop.r3Checked
-          ? `<div class="feedback ${coop.r3MissingPick === 1 ? 'good' : ''}"><h3>${
-              coop.r3MissingPick === 1 ? '复核员抓住了核心盲点！' : '再看归一化公式'
-            }</h3>16.5% 只是灯塔单列的分子，缺其他矿工列的加权和就无法计算分母（完整矩阵中总和 68.5%，最终 16.5/68.5 = 24.1%）。而当丙占 55% 时上限升至 100%，单靠共识裁剪已挡不住多数偏袒。</div>`
+          ? `<div class="feedback ${coop.r3MissingPick === 1 ? 'good' : ''}" style="margin-top:12px"><h3>${
+              coop.r3MissingPick === 1 ? '复核员抓住了核心盲点！' : '📡 核对归一化公式'
+            }</h3>16.5% 只是灯塔单列的分子，缺其他矿工列的加权和就无法计算分母（完整矩阵中总和 68.5%，最终 16.5/68.5 = 24.1%）。当丙占 55% 时上限升至 100%。</div>`
           : ''
       }</div>`;
   } else {
     const ok4 = coop.r4PayPick === 1 && coop.r4JitterPick === 1;
     body += `<div class="card-box"><h4>第 4 轮 · 客户加价与 20ms 悬念（收官复盘）</h4>
       <p class="prompt">1. 如果客户愿意多付一倍服务费，上一轮的网络权重表一定会改变吗？</p>
-      ${opts(['一定改变，钱越多权重越高', '不一定，客户付费与链上验证权重分属两本账'].map(t => `<strong>${t}</strong>`), 'coop-r4-pay', coop.r4PayPick, true)}
-      <p class="prompt">2. 下局悬念：如果直播出现 20 ms 额外抖动，打过姓名补丁的灯塔（490 ms）在 500 ms 限时下会怎样？</p>
-      ${opts(['仍以 10/10 获胜', '490 + 20 = 510 ms 超时出局！需追问抖动是全局还是单机'].map(t => `<strong>${t}</strong>`), 'coop-r4-jit', coop.r4JitterPick, true)}
-      ${btn('coop-r4-check', '完成沙盘推演', 'cta', '', coop.r4PayPick === -1 || coop.r4JitterPick === -1)}
+      ${actionCards(
+        ['一定改变，钱越多权重越高', '不一定，客户付费与链上验证权重分属两本账'].map(t => `<div class="opt-copy"><strong>${t}</strong></div>`),
+        'coop-r4-pay',
+        coop.r4PayPick,
+        true
+      )}
+      <p class="prompt">2. 下局悬念：若直播出现 20 ms 额外抖动，打过补丁的灯塔（490 ms）在 500 ms 限时下会怎样？</p>
+      ${actionCards(
+        ['仍以 10/10 获胜', '490 + 20 = 510 ms 超时出局！需追问抖动是全网共性还是单机偶发'].map(
+          t => `<div class="opt-copy"><strong>${t}</strong></div>`
+        ),
+        'coop-r4-jit',
+        coop.r4JitterPick,
+        true
+      )}
+      ${btn('coop-r4-check', '完成沙盘推演', 'cta block', '', coop.r4PayPick === -1 || coop.r4JitterPick === -1)}
       ${
         coop.r4Checked
-          ? `<div class="feedback ${ok4 ? 'good' : ''}"><h3>${
-              ok4 ? '🎉 合作沙盘通关！' : '检查两个关键结论'
-            }</h3>恭喜完整经历交付者、验证者与客户三视角！你现在可以切到「共创挑战」，把今天发现的一个真实盲点做成不泄底挑战卡交给下一位新人。</div>`
+          ? `<div class="feedback ${ok4 ? 'good' : ''}" style="margin-top:12px"><h3>${
+              ok4 ? '🎉 合作沙盘通关！' : '📡 核对两个关键结论'
+            }</h3>你已完整体验交付者、验证者与客户三重视角！现在可以切到「共创挑战」，把今天发现的一个真实盲点封装成不泄底挑战卡交给下一位新人。</div>`
           : ''
       }</div>`;
   }
+  body += `</div>`;
   $('#bench').innerHTML = body;
 }
 
@@ -1072,23 +1710,31 @@ if __name__ == "__main__":
 
 function paintLab() {
   $('#bench').innerHTML = `
-    <p>沿用第 2 关合约：给你整数 x，返回它的两倍。起始函数 <code>x + 2</code> 只在 x=2 时碰巧对。改成 <code>x * 2</code> 或等价实现 <code>x + x</code> 并验证。</p>
-    <pre>def mine(x: int) -&gt; int:
+    <div class="two-col">
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>① 编写最小矿工函数</h2><span>受限安全解释器</span></div>
+        <p class="fine">沿用第 2 岛合约：给你整数 x，返回它的两倍。初始 <code>x + 2</code> 仅在 x=2 碰巧对。试试改成 <code>x * 2</code> 或等价写法 <code>x + x</code>。</p>
+        <pre>def mine(x: int) -&gt; int:
     return <input id="expr" aria-label="矿工表达式" maxlength="24" autocomplete="off" spellcheck="false"></pre>
-    <p class="fine">页面使用受限双操作数算术解释器测试，不执行任意用户输入代码。</p>
-    <div class="row">${btn('check', '运行本地评测')}${btn('download', '下载 Python', 'secondary')}</div>
-    <div id="live" role="status">试试让输出同时满足 2 → 4 和 7 → 14（<code>x * 2</code> 或 <code>x + x</code> 均通过）。</div>
-    <h3>从模拟走到真实子网</h3>
-    <ol>
-      <li>下载后在本机运行 <code>python3 miner.py</code>（含 15 个可复现样本与独立校验器）。</li>
-      <li>读真实子网的交付规范，如 ${ext('https://github.com/synthdataco/synth-subnet/blob/main/README.md', 'Synth')}（误差越低越好）。</li>
-      <li>安装新版 ${ext(official, 'Bittensor SDK')} 后，用只读命令观察公开状态（注意 v11 接口迁移）：</li>
-    </ol>
-    <pre>btcli query metagraph --netuid 1 --json
-btcli query subnet-hyperparameters --netuid 1 --json</pre>`;
+        <p class="fine">安全机制：页面使用受限双操作数算术解释器测试，不执行任意脚本。</p>
+        <div class="inline" style="margin-top:12px">${btn('check', ico('play') + '运行本地评测')}${btn('download', '下载 miner.py', 'secondary')}</div>
+        <div id="live" role="status">试试让输出同时满足 2 → 4 和 7 → 14（<code>x * 2</code> 或 <code>x + x</code> 均通过）。</div>
+      </div>
+
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>② 从模拟走向真实子网</h2><span>只读观察优先，绝不盲上资金</span></div>
+        <ol style="padding-left:1.3em;color:#35566e;line-height:1.7;font-size:14.5px">
+          <li>下载后在本机执行 <code>python3 miner.py</code>（内置 15 个可复现样本与独立校验器）。</li>
+          <li>精读目标真实子网交付规范，例如 ${ext('https://github.com/synthdataco/synth-subnet/blob/main/README.md', 'Synth')}（误差越低越好）。</li>
+          <li>安装新版 ${ext(official, 'Bittensor SDK')} 后，用只读命令观察公开链上状态（留意 Bittensor v11 通信接口迁移）：</li>
+        </ol>
+        <pre>btcli query metagraph --netuid 1 --json
+btcli query subnet-hyperparameters --netuid 1 --json</pre>
+      </div>
+    </div>`;
   $('#expr').value = expression;
   $('#expr').oninput = () => {
-    $('#live').textContent = '代码已改变，请重新评测。';
+    $('#live').textContent = '表达式已更改，点击「运行本地评测」验证。';
     labPassed = false;
   };
 }
@@ -1111,7 +1757,7 @@ function checkCode() {
   labPassed = rows.every(r => r[3] === '通过');
   $('#live').innerHTML =
     chart(['输入', '你的输出', '应答', '结果'], rows, true) +
-    (labPassed ? '全部通过！可以下载 miner.py 在本机执行 15 个样本。' : '找到反例了。加上固定常数和翻倍并不等价。');
+    (labPassed ? '🎉 全部通过！点击「下载 miner.py」即可在本机运行 15 个样本。' : '📡 找到反例了！加上固定常数和翻倍并不等价。');
   if (labPassed) {
     profile.lab = true;
     save();
@@ -1122,212 +1768,234 @@ function checkCode() {
 
 function paintUgc() {
   const presets = IsleData.sampleChallenges;
-  let html = `<p>社区增长飞轮核心（文档 05）：<strong>把你踩过的坑做成一道不泄底的挑战卡</strong>。生成离线 <code>MI1-...</code> 挑战码发给同伴，对方导入解题并独立复核。</p>
-    <h3>① 试玩社区样例 / 导入同伴挑战码</h3>
-    <div class="chips">${presets
-      .map((c, i) => `<button class="chip" data-act="ugc-preset" data-v="${i}">试玩：${esc(c.title)}</button>`)
-      .join('')}</div>
-    <div class="sampler">
-      <input id="ugc-import" type="text" placeholder="粘贴 MI1-... 挑战码" style="flex:1;width:auto;text-align:left;padding:0 10px;font-size:13px">
-      ${btn('ugc-load', '载入挑战', 'sm')}
-    </div>`;
+  const activeHtml = ugcActive
+    ? (() => {
+        const isL = ugcActive.dir === 'lower';
+        return `<div class="card-box" style="margin-top:12px">
+          <h4>🎯 正在挑战：${esc(ugcActive.title)}</h4>
+          <p>${esc(ugcActive.task)}（限时 ${ugcActive.limitMs} ms · 预算 ${ugcActive.limitCost} 点 · ${isL ? '误差越低越好 ↓' : '指标越高越好 ↑'}）</p>
+          ${actionCards(
+            ugcActive.opts.map(
+              o =>
+                `<div class="opt-copy"><strong>${esc(o.name)}</strong><small>${isL ? '误差 ' + o.metric : o.metric + ' 分'} · ${o.ms} ms · ${
+                  o.cost
+                } 点</small></div>`
+            ),
+            'ugc-pick',
+            ugcPick,
+            true
+          )}
+          ${btn('ugc-solve', '提交同伴复核', 'cta block', '', ugcPick === -1)}
+          ${
+            ugcRes
+              ? `<div class="feedback ${ugcRes.ok ? 'good' : ''}" style="margin-top:10px"><h3>${ugcRes.ok ? '🎉 同伴复核通过！' : '📡 核对硬约束'}</h3>${esc(
+                  ugcRes.feedback
+                )}${ugcRes.ok && ugcActive.flawNote ? `<p style="margin-top:6px"><strong>原作者踩坑复盘：</strong>${esc(ugcActive.flawNote)}</p>` : ''}</div>`
+              : ''
+          }
+        </div>`;
+      })()
+    : `<p class="fine" style="margin-top:10px">点上方社区样例卡，或粘贴同伴发来的离线 <code>MI1-...</code> 挑战码即可立即试玩。</p>`;
 
-  if (ugcActive) {
-    const isL = ugcActive.dir === 'lower';
-    html += `<div class="card-box">
-      <h4>🎯 正在挑战：${esc(ugcActive.title)}</h4>
-      <p>${esc(ugcActive.task)}（限时 ${ugcActive.limitMs} ms · 预算 ${ugcActive.limitCost} 点 · ${isL ? '误差越低越好' : '指标越高越好'}）</p>
-      ${opts(
-        ugcActive.opts.map(
-          o => `<strong>${esc(o.name)}</strong><span class="num">${isL ? '误差 ' + o.metric : o.metric + ' 分'} · ${o.ms} ms · ${o.cost} 点</span>`
-        ),
-        'ugc-pick',
-        ugcPick,
-        true
-      )}
-      ${btn('ugc-solve', '提交同伴复核', 'cta', '', ugcPick === -1)}
-      ${
-        ugcRes
-          ? `<div class="feedback ${ugcRes.ok ? 'good' : ''}"><h3>${ugcRes.ok ? '🎉 同伴复核通过！' : '再查硬约束'}</h3>${esc(ugcRes.feedback)}${
-              ugcRes.ok && ugcActive.flawNote ? `<p style="margin-top:6px"><strong>原作者踩坑复盘：</strong>${esc(ugcActive.flawNote)}</p>` : ''
-            }</div>`
-          : ''
-      }
-    </div>`;
-  }
-
-  html += `<h3>② 制作你的「错题变关卡」挑战卡</h3>
-    <div class="card-box">
-      <div class="field-grid">
-        <label class="field">卡片标题<input id="u-title" value="新盲点 · 别漏看预算" maxlength="40"></label>
-        <label class="field">评分方向<select id="u-dir"><option value="higher">指标越高越好（如正确率）</option><option value="lower">指标越低越好（如 CRPS 误差）</option></select></label>
-        <label class="field">任务说明<input id="u-task" value="实时字幕转写，超时或超预算整批淘汰" maxlength="80"></label>
-        <label class="field">原作者踩坑说明（解题后揭晓）<input id="u-flaw" value="之前只看了最高分，忽略了预算上限" maxlength="120"></label>
-        <label class="field">限时 (ms)<input id="u-ms" type="number" value="500" min="50" max="5000"></label>
-        <label class="field">预算 (点)<input id="u-cost" type="number" value="4" min="1" max="100"></label>
+  $('#bench').innerHTML = `
+    <div class="two-col">
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>① 试玩社区样例 / 导入挑战码</h2><span>离线校验不泄底</span></div>
+        <div class="chips">${presets
+          .map((c, i) => `<button class="chip" data-act="ugc-preset" data-v="${i}">试玩：${esc(c.title)}</button>`)
+          .join('')}</div>
+        <div class="sampler">
+          <input id="ugc-import" type="text" placeholder="粘贴 MI1-... 离线挑战码" style="flex:1;width:auto;text-align:left;padding:0 10px;font-size:13px">
+          ${btn('ugc-load', '载入挑战', 'sm')}
+        </div>
+        ${activeHtml}
       </div>
-      <p class="fine">设置 3 个方案（名称 / 指标 / 耗时ms / 成本点），须含至少 1 个超限陷阱与唯一最优解：</p>
-      <div class="opt-row"><input id="u-n0" value="重型机"><input id="u-m0" type="number" value="10"><input id="u-t0" type="number" value="480"><input id="u-c0" type="number" value="6"></div>
-      <div class="opt-row"><input id="u-n1" value="稳健机"><input id="u-m1" type="number" value="9"><input id="u-t1" type="number" value="420"><input id="u-c1" type="number" value="4"></div>
-      <div class="opt-row"><input id="u-n2" value="极速机"><input id="u-m2" type="number" value="7"><input id="u-t2" type="number" value="190"><input id="u-c2" type="number" value="2"></div>
-      ${ugcErr ? `<div class="feedback">${esc(ugcErr)}</div>` : ''}
-      ${btn('ugc-create', '校验并生成离线挑战码', 'cta')}
-      ${
-        ugcCodeOut
-          ? `<div class="share-box">【矿工岛 · 共创挑战码】\n${esc(ugcCodeOut)}\n（不含答案！复制到「实战工坊 → 共创挑战」即可离线挑战并由 verify.py 核验）</div>
-             <div class="row">${btn('ugc-copy', '复制挑战码', 'sm')}${btn('ugc-play-own', '立即试玩这张卡', 'sm')}</div>`
-          : ''
-      }
+
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>② 制作「错题变关卡」挑战卡</h2><span>带 FNV-1a 防篡改校验</span></div>
+        <div class="field-grid">
+          <label class="field">卡片标题<input id="u-title" value="新盲点 · 别漏看预算" maxlength="40"></label>
+          <label class="field">评分方向<select id="u-dir"><option value="higher">指标越高越好（如正确率）</option><option value="lower">指标越低越好（如 CRPS 误差）</option></select></label>
+          <label class="field">任务说明<input id="u-task" value="实时字幕转写，超时或超预算整批淘汰" maxlength="80"></label>
+          <label class="field">原作者踩坑复盘（解出后揭晓）<input id="u-flaw" value="之前只看了最高分，忽略了预算上限" maxlength="120"></label>
+          <label class="field">限时 (ms)<input id="u-ms" type="number" value="500" min="50" max="5000"></label>
+          <label class="field">预算 (点)<input id="u-cost" type="number" value="4" min="1" max="100"></label>
+        </div>
+        <p class="fine">设置 3 个方案（名称 / 指标 / 耗时ms / 成本点），须含至少 1 个超限陷阱与唯一最优解：</p>
+        <div class="opt-row"><input id="u-n0" value="重型机"><input id="u-m0" type="number" value="10"><input id="u-t0" type="number" value="480"><input id="u-c0" type="number" value="6"></div>
+        <div class="opt-row"><input id="u-n1" value="稳健机"><input id="u-m1" type="number" value="9"><input id="u-t1" type="number" value="420"><input id="u-c1" type="number" value="4"></div>
+        <div class="opt-row"><input id="u-n2" value="极速机"><input id="u-m2" type="number" value="7"><input id="u-t2" type="number" value="190"><input id="u-c2" type="number" value="2"></div>
+        ${ugcErr ? `<div class="feedback">${esc(ugcErr)}</div>` : ''}
+        ${btn('ugc-create', '校验并生成离线挑战码', 'cta block')}
+        ${
+          ugcCodeOut
+            ? `<div class="share-box">【矿工岛 · 共创挑战码】\n${esc(ugcCodeOut)}\n（不含答案！复制到「实战工坊 → 共创挑战」即可离线挑战并由 verify.py 核验）</div>
+               <div class="inline">${btn('ugc-copy', '复制挑战码', 'sm')}${btn('ugc-play-own', '立即试玩这张卡', 'sm')}</div>`
+            : ''
+        }
+      </div>
     </div>`;
-
-  $('#bench').innerHTML = html;
 }
 
-/* ==================== ECOSYSTEM ATLAS (Docs 01, 03, 06) ==================== */
-let atlasTab = 'system';
-let conceptFilter = 'ALL';
-
-function openAtlas(tab = atlasTab) {
-  atlasTab = tab;
-  const tabs = [
-    ['system', '系统四线图'],
-    ['concepts', '24 张概念卡'],
-    ['subnets', '真实子网对照'],
-    ['rewards', '七层奖励与合规']
-  ];
-  popup(
-    'Bittensor 生态图鉴 · 系统模型与概念地图',
-    `<div class="segments">${tabs
-      .map(([id, label]) => `<button data-act="atlas-tab" data-v="${id}" aria-pressed="${atlasTab === id}">${label}</button>`)
-      .join('')}</div><div id="atlas-body"></div>`
-  );
-  paintAtlas();
-}
-
-function paintAtlas() {
-  const el = $('#atlas-body');
-  if (!el) return;
-  if (atlasTab === 'system') {
-    el.innerHTML = `<p>从一份字幕订单看懂 Bittensor 的链、子网、代币、客户与社区如何系统运转（源自《01 Bittensor 全景》）。</p>
-      ${IsleData.systemLines
-        .map(l => `<div class="card-box"><h4>${l.name}</h4><p><strong>${l.flow}</strong></p><p class="fine">${l.note}</p></div>`)
-        .join('')}
-      <h3>两种容易混淆的「共识」</h3>
-      <p><strong>Subtensor 底层链共识</strong>（PoA 下的 Aura + GRANDPA）决定「哪本账有效」；<strong>子网内机制</strong>（如默认 Yuma 或 Null 模式）决定「谁的工作值得多少权重」。AI 计算多在链外执行，链上保存注册、权益与结算状态。</p>`;
-  } else if (atlasTab === 'concepts') {
-    const tiers = [
-      ['ALL', '全部 (24)'],
-      ['A', '必修 A (入门)'],
-      ['B', '必修 B (权重)'],
-      ['C', '必修 C (链态)'],
-      ['D', '专业 D (进阶)'],
-      ['E', '研究 E (深水)']
-    ];
-    const list = conceptFilter === 'ALL' ? IsleData.concepts : IsleData.concepts.filter(c => c.tier === conceptFilter);
-    el.innerHTML = `<p>按优先级分层引入概念，避免一上来背 20 个英文词。点击每张卡片的「防误解自测」校验理解。</p>
-      <div class="chips">${tiers
-        .map(([k, label]) => `<button class="chip" data-act="concept-tier" data-v="${k}" aria-pressed="${conceptFilter === k}">${label}</button>`)
-        .join('')}</div>
-      <div class="concept-grid">${list
-        .map(
-          c => `<div class="concept-card"><div class="concept-head"><strong>${c.term}</strong><span class="tier-badge tier-${c.tier}">${c.tier}</span></div>
-          <p>${c.plain}</p><details><summary>防误解自测</summary><p>${c.check}</p></details></div>`
-        )
-        .join('')}</div>`;
-  } else if (atlasTab === 'subnets') {
-    el.innerHTML = `<p>用三个真实子网打破「Bittensor 只有一种题型 / 越准越好」的单一想象：</p>
-      ${IsleData.realSubnets
-        .map(
-          s => `<div class="card-box"><h4>${s.name} <span class="badge">${s.tag}</span></h4>
-          <p><strong>交付内容：</strong>${s.delivery}</p>
-          <p><strong>教学重点：</strong>${s.evalFocus}</p>
-          <p><strong>常见陷阱：</strong>${s.trap}</p>
-          <p class="fine">一手资料：${s.links.map(([t, u]) => ext(u, t)).join(' · ')}</p></div>`
-        )
-        .join('')}`;
-  } else {
-    el.innerHTML = `<p>学会一件事当场有回馈，留下作品长期有价值，帮人解决真实问题才有可验收的报酬（源自《06 学习奖励与真实回报》）。</p>
-      ${IsleData.rewards
-        .map(r => `<div class="card-box"><h4>${r.level}</h4><p><strong>触发证据：</strong>${r.trigger}</p><p>${r.value}</p></div>`)
-        .join('')}
-      <h3>合规与深圳场边界</h3>
-      <p>本演示严守离线无资金教学模拟：<strong>不连钱包、不发币、不承诺收益、不按拉人头计酬</strong>（参照${ext(
-        'https://www.csrc.gov.cn/csrc/c100028/c7614318/content.shtml',
-        '银发〔2026〕42号'
-      )}）。学习积分不可兑换代币；真实网络分配由链上规则与适用地区法规决定，可能为零或亏损。</p>`;
-  }
-}
-
-/* ==================== GROWTH MAP & RECEIPT ==================== */
-function openMap() {
+/* ==================== VIEW 5: FULL-PAGE PROFILE (成长档案) ==================== */
+function renderProfile() {
   const todo = profile.done.findIndex(d => !d);
   const weak = profile.errors.indexOf(Math.max(...profile.errors));
   const target = todo >= 0 ? todo : profile.errors[weak] ? weak : STAGE_COUNT - 1;
   const t = IsleData.tracks[profile.path] || IsleData.tracks[0];
-  const shareSummary = `【矿工岛 · 学习成长卡片】已完成 ${count()}/${STAGE_COUNT} 项核心能力（首次独立通过 ${
+  const lens = IsleData.analogies[profile.analogy] || IsleData.analogies.subtitle;
+  const shareSummary = `【矿工岛 · 学习成长卡片】已点亮 ${count()}/${STAGE_COUNT} 座能力岛（首次独立通过 ${
     profile.first.filter(x => x === true).length
-  } 项）｜改造赛 ${Object.keys(profile.routes || {}).length} 条航线｜共创挑战 ${profile.ugcCreated.length} 张\n不剧透答案：十题全对也可能零分，3 分钟来试试看！`;
+  } 项）｜改造赛 ${Object.keys(profile.routes || {}).length} 条航线｜共创挑战 ${profile.ugcCreated.length} 张\n不剧透答案：十题全对也可能零分，3 分钟来逛逛看！`;
 
-  popup(
-    '成长地图 · 六维能力档案与专长出口',
-    `<div class="row"><strong>${star} ${count()} / ${STAGE_COUNT} 颗能力星</strong><div>${btn('copy-map', '复制成长卡片', 'sm')} ${btn(
-      'receipt',
-      '导出 JSON 记录',
-      'sm'
-    )}</div></div>
-    <p>首次过关解锁岛屿纪念物；「首次独立通过」与「练习通过」严格分开记录，重复刷题不注水。</p>
-    ${Isle.levels
-      .map((n, i) =>
-        btn(
-          'jump',
-          `<span><strong>${i + 1} · ${n}</strong><small>${
-            ['500/800/300ms 限时交付', '留出样本识破背题与等价保护', 'Yuma 35%/55% 共识边界', '四本账拆解与亏损压力测试', 'SN21 保护期与零分快照排查', '高分/低误差双方向迁移'][
-              i
-            ]
-          }</small></span><span class="badge">${profile.done[i] ? (profile.first[i] ? '首次独立通过' : '练习通过') : '待挑战'}</span>`,
-          'option',
-          i
-        )
-      )
-      .join('')}
-    <h3>下一步建议</h3>
-    <p>${
-      todo >= 0
-        ? '建议先完成「' + Isle.levels[todo] + '」。'
-        : profile.errors[weak]
-        ? '「' + Isle.levels[weak] + '」曾出现 ' + profile.errors[weak] + ' 次失误，建议复盘边界。'
-        : '六大核心已齐！换一道新题或制作一张共创挑战卡检验迁移。'
-    }${
-      profile.due
-        ? Date.now() >= profile.due
-          ? ' 新的间隔复习已到期。'
-          : ' 下次间隔复习建议在 ' + new Date(profile.due).toLocaleDateString('zh-CN') + ' 无提示换题验证。'
-        : ''
-    }</p>
-    <div class="row">${btn('jump', '去练「' + Isle.levels[target] + '」', 'sm', target)}${btn('another', '换陌生题复习', 'sm')}${btn(
-      'ws-open',
-      '改造赛 · ' + Object.keys(profile.routes || {}).length + ' 条航线',
-      'sm',
-      'sail'
-    )}${btn('ws-open', '共创挑战 · ' + profile.ugcCreated.length + ' 张', 'sm', 'ugc')}</div>
-    <h3>六条专长发展路径（按作品验收，不限编程背景）</h3>
-    <div class="chips">${IsleData.tracks
-      .map((tr, i) => `<button class="chip" data-act="path" data-v="${i}" aria-pressed="${profile.path === i}">${tr.name}</button>`)
-      .join('')}</div>
-    <div class="card-box">
-      <h4>${t.title}</h4>
-      <p>${t.desc}</p>
-      <p class="fine"><strong>毕业作品要求：</strong>${t.deliverable}</p>
-      ${btn('track-go', '立即开展此专长实战', 'cta', profile.path)}
+  $('#view-profile').innerHTML = `
+    <div class="page-head">
+      <div>
+        <span class="pill-tag sun">${star} 已收集 ${count()} / ${STAGE_COUNT} 件岛屿纪念物</span>
+        <h1 style="margin-top:8px">我的成长档案与专长出口</h1>
+        <p>严格区分「首次独立通过」与「练习通过」，重复刷旧岛不注水；所有记录仅保存在本机浏览器，不上传隐私。</p>
+      </div>
+      <div class="inline">
+        ${btn('copy-map', '复制不泄底成长卡', 'secondary')}
+        ${btn('receipt', '导出可复核 JSON', 'cta')}
+      </div>
     </div>
-    <div class="share-box">${esc(shareSummary)}</div>
-    <p class="fine">代码工坊：${profile.lab ? '已通过本地测试' : '待完成'} · 共创复核：制作 ${profile.ugcCreated.length} 张 / 解决 ${
-      profile.ugcSolved.length
-    } 张。${guest ? '当前为访客模式，刷新重置。' : '记录仅保存在本机浏览器，不上传隐私。'}</p>`
+
+    <div class="two-col">
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>① 六维核心能力档案</h2><span>点击任一项直达对应岛屿</span></div>
+        <div class="skill-grid">
+          ${IsleData.islands
+            .map(
+              (isle, i) => `<button class="skill-row" data-act="enter-island" data-v="${i}">
+                <div><strong>${isle.code} · ${esc(isle.title)}</strong><small>${esc(isle.port)} · 纪念：${esc(isle.gift)}</small></div>
+                <span class="pill-tag ${profile.done[i] ? '' : 'navy'}">${
+                profile.done[i] ? (profile.first[i] ? '首次独立通过' : '练习通过') : '待探索'
+              }</span>
+              </button>`
+            )
+            .join('')}
+        </div>
+        <p class="fine" style="margin-top:12px"><strong>下一步建议：</strong>${
+          todo >= 0
+            ? `推荐前往「${IsleData.islands[todo].code} ${IsleData.islands[todo].port} · ${IsleData.islands[todo].title}」。`
+            : profile.errors[weak]
+            ? `「${Isle.levels[weak]}」曾有 ${profile.errors[weak]} 次观测调整，适合顺手复盘边界。`
+            : '六座岛屿已全部点亮！试试换一组随机陌生合约，或去实战工坊制作你的共创挑战卡。'
+        }${
+          profile.due
+            ? Date.now() >= profile.due
+              ? ' 新的隔日间隔复习已到期！'
+              : ' 建议隔日复习日期：' + new Date(profile.due).toLocaleDateString('zh-CN')
+            : ''
+        }</p>
+        <div class="inline" style="margin-top:10px">
+          ${btn('enter-island', '去逛：' + IsleData.islands[target].port, 'sm', target)}
+          ${btn('another', '换一道陌生新合约', 'sm')}
+          ${btn('ws-open', '改造赛 · ' + Object.keys(profile.routes || {}).length + ' 条', 'sm', 'sail')}
+          ${btn('ws-open', '共创挑战 · ' + profile.ugcCreated.length + ' 张', 'sm', 'ugc')}
+        </div>
+      </div>
+
+      <div class="section-block" style="margin:0">
+        <div class="block-title"><h2>② 我的学习路线与偏好设置</h2><button class="sm" data-act="open-onboarding">${ico('compass')} 重新定制引导</button></div>
+        <div class="card-box">
+          <div class="row">
+            <strong>当前画像：${esc(profile.plan ? profile.plan.archetypeName : '自由探索者')}</strong>
+            <span class="pill-tag">类比：${esc(lens.name)}</span>
+          </div>
+          <p style="margin-top:6px">${esc(
+            profile.plan ? profile.plan.reason : '你可以随时开启 1 分钟新手引导定制专属推荐起点，或直接自由逛岛。'
+          )}</p>
+          <p class="fine">代码工坊：${profile.lab ? '已通过本地测试' : '待体验'} · 共创复核：制作 ${profile.ugcCreated.length} 张 / 解题 ${
+    profile.ugcSolved.length
+  } 张。</p>
+        </div>
+
+        <h3 style="margin:16px 0 8px;font-size:17px">③ 六条专长发展路径（按作品验收，不限编程背景）</h3>
+        <div class="chips">${IsleData.tracks
+          .map((tr, i) => `<button class="chip" data-act="path" data-v="${i}" aria-pressed="${profile.path === i}">${esc(tr.name)}</button>`)
+          .join('')}</div>
+        <div class="card-box">
+          <h4>${esc(t.title)}</h4>
+          <p>${esc(t.desc)}</p>
+          <p class="fine"><strong>毕业作品标准：</strong>${esc(t.deliverable)}</p>
+          <div style="margin-top:10px">${btn('track-go', '立即开展此专长实战', 'cta block', profile.path)}</div>
+        </div>
+
+        <div class="share-box" style="margin-top:12px">${esc(shareSummary)}</div>
+        <p class="fine">${
+          guest ? '当前为无痕访客演示模式，刷新即重置。' : '导出 JSON 后可用仓库脚本 <code>python3 verify.py miner-isle.json</code> 独立复算改造赛与挑战码校验和。'
+        }</p>
+      </div>
+    </div>`;
+}
+
+/* ==================== UTILITY MODALS (STRICTLY KEPT LIGHTWEIGHT) ==================== */
+const dialog = $('#popup');
+function popup(title, html) {
+  $('#dialog-title').textContent = title;
+  $('#inside').innerHTML = html;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+function closePopup() {
+  if (dialog.open) dialog.close();
+}
+
+const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const official = 'https://www.bittensor.com/docs/';
+const yumaUrl = 'https://guides.learnbittensor.org/learn/yuma-consensus';
+
+function openTermPopup(termName) {
+  const c = IsleData.conceptByTerm[termName] || IsleData.concepts.find(x => x.term.includes(termName));
+  if (!c) return;
+  popup(
+    `词条白话 · ${c.term}`,
+    `<p><span class="tier-badge tier-${c.tier}">优先级 ${c.tier}</span></p>
+     <h3 style="margin-top:10px">一句话听懂</h3>
+     <p>${esc(c.plain)}</p>
+     <h3>防误解小自测</h3>
+     <div class="card-box"><p>${esc(c.check)}</p></div>
+     <div class="row" style="margin-top:14px">
+       ${btn('close', '懂了，继续当前页面', 'cta')}
+       ${btn('nav', '去概念启蒙看全部 24 词', 'secondary', 'concepts')}
+     </div>`
   );
 }
 
-/* ==================== HELP, MATH & SOURCES ==================== */
+function openCalibrationModal() {
+  const plan = Isle.recommendPlan(iv);
+  popup(
+    '老手快速校准 · 可选跳级小测',
+    `<p>这道题完全可选，不影响新手体验。如果答出 500 ms 与 800 ms 的反转，系统会自动为你推荐高阶起点或直通陌生子网挑战。</p>
+     <div class="card-box">
+       <p>直播字幕限时 <strong>500 ms</strong>，超期整批作废。甲答对 10 条（760 ms），乙答对 9 条（420 ms）。</p>
+       <div class="row" style="margin-top:8px">
+         <span>500 ms 选谁？</span>
+         <div class="chips" style="margin:0">
+           <button class="chip" data-act="cal-c500" data-v="a" aria-pressed="${iv.calib500 === 'a'}">甲 (10/10 · 760ms)</button>
+           <button class="chip" data-act="cal-c500" data-v="b" aria-pressed="${iv.calib500 === 'b'}">乙 (9/10 · 420ms)</button>
+         </div>
+       </div>
+       <div class="row" style="margin-top:8px">
+         <span>放宽到 800 ms 呢？</span>
+         <div class="chips" style="margin:0">
+           <button class="chip" data-act="cal-c800" data-v="a" aria-pressed="${iv.calib800 === 'a'}">改选甲 (10/10)</button>
+           <button class="chip" data-act="cal-c800" data-v="b" aria-pressed="${iv.calib800 === 'b'}">仍选乙 (9/10)</button>
+         </div>
+       </div>
+     </div>
+     <p style="margin-top:10px"><strong>当前评估：</strong>${esc(plan.diagnosedLevel)} → 推荐从「${IsleData.islands[plan.startStage].code} ${esc(
+      IsleData.islands[plan.startStage].port
+    )}」开始。</p>
+     <div class="row" style="margin-top:14px">
+       ${btn('cal-apply', '按校准起点出发', 'cta')}
+       ${btn('cal-challenge', '直通第 6 岛陌生迁移挑战', 'secondary')}
+     </div>`
+  );
+}
+
 function sources() {
   popup(
     '协议依据、数据与模拟边界',
@@ -1335,18 +2003,18 @@ function sources() {
     <p>${ext(official + 'guides/mining', '矿工指南')} · ${ext(official + 'guides/validating', '验证者指南')} · ${ext(
       official + 'concepts/emission-weights',
       '发行权重'
-    )} · ${ext(official + 'hyperparameters/epoch-consensus', '结算模式')}。不同子网各自规定任务、交付与评分，能力星与虚拟点数没有货币价值。</p>
-    <h3>第 1、2、4、6 关 · 教学合约与四本账</h3>
-    <p>时限、预算、机型与客户账单为教学设定。第 4 关默认 18%/41%/41% 仅为新子网历史默认示例，各子网在约束内可调整。翻倍题借用${ext(
+    )} · ${ext(official + 'hyperparameters/epoch-consensus', '结算模式')}。不同子网各自规定任务、交付与评分，能力星与岛屿纪念物没有货币价值。</p>
+    <h3>第 1、2、4、6 岛 · 教学合约与四本账</h3>
+    <p>时限、预算、机型与客户账单为教学设定。第 4 岛默认 18%/41%/41% 仅为新子网历史默认示例，各子网在约束内可调整。翻倍题借用${ext(
       'https://guides.learnbittensor.org/local-build/mine-validate',
       '旧 Localnet 教程'
     )}概念，但 Bittensor 11 通信栈已变更（见${ext(official + 'migration', '迁移说明')}）。误差反向题参考 ${ext(
       'https://github.com/synthdataco/synth-subnet/blob/main/README.md',
       'Synth CRPS 说明'
     )}。</p>
-    <h3>第 3 关 · 矿工侧简化 Yuma</h3>
+    <h3>第 3 岛 · 矿工侧简化 Yuma</h3>
     <p>依据${ext(yumaUrl, 'Yuma 共识公式')}与${ext(official + 'internals/consensus', '共识机制')}，假设三名验证者均有效、κ = 0.5，采用浮点计算，省略活跃掩码、定点数舍入、债券(bonds)、验证者分红与跨周期状态。另存在 Null 结算模式。</p>
-    <h3>第 5 关 · 历史条件与虚构快照</h3>
+    <h3>第 5 岛 · 历史条件与虚构快照</h3>
     <p>${ext(proofLink, '第三方 SN21 历史记录')}报告 2026-09-07 区块 9,016,260 为 256/256 满员、保护期 10,800 块；三名候选人与 NetUID 88 快照均为教学虚构。真实规则另含所有者特例与平分处理（见${ext(
       official + 'hyperparameters/immunity-period',
       '保护期说明'
@@ -1404,25 +2072,10 @@ function math() {
       cfg.opts.map((o, i) => [names[i], o.metric, o.ms + ' ms', o.cost + ' 点', cfg.feasible[i] ? '合格' : '超限'])
     )}`
   ];
-  popup('本关怎么算', docs[stage] + btn('sources', '查看协议依据与合规边界', 'sm'));
+  popup('本岛怎么算 · 透明规则审计', docs[stage] + btn('sources', '查看协议依据与合规边界', 'sm'));
 }
 
-function help() {
-  popup(
-    '三分钟认识矿工岛',
-    `<p>矿工岛把 Bittensor 子网画成一片群岛。先通过「起点访谈」按你的背景推荐路线，再在同一组矿工上切换<strong>矿工、验证者、共识观察员、经济分析师、运维</strong>五种视角，最后把踩过的坑做成同伴也能复现的挑战卡。</p>
-    <h3>五大入口怎么用</h3>
-    <ul>
-      <li><strong>训练场</strong>：六关主线，每关改变一个条件，看见分数、权重与账本如何反转。</li>
-      <li><strong>起点访谈</strong>：三问一题定制专属培养单，零基础、程序员、研究员、Web3、产品、社区各有入口。</li>
-      <li><strong>实战工坊</strong>：改造赛（多目标帕累托优化）、合作沙盘《失约的字幕》、代码工坊、共创挑战。</li>
-      <li><strong>生态图鉴</strong>：系统四线图、24 张分层概念卡、Chutes/Synth/Affine 真实子网与七层奖励。</li>
-      <li><strong>成长地图</strong>：六维能力档案（独立首过与练习分开）、六条专长出口与可复算 JSON 导出。</li>
-    </ul>
-    <div class="row">${btn('interview', '30 秒定制我的起点', 'cta')}${btn('close', '直接体验第 1 关', 'secondary')}</div>`
-  );
-}
-
+/* ==================== EXPORT & HELPERS ==================== */
 function download(filename, source, type) {
   const obj = URL.createObjectURL(new Blob([source], { type })),
     el = document.createElement('a');
@@ -1438,10 +2091,10 @@ function copyText(text, label = '已复制到剪贴板') {
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(text).then(
       () => toast(label),
-      () => toast('请手动全选复制上方卡片文本')
+      () => toast('请手动全选复制上方文本')
     );
   } else {
-    toast('请手动全选复制上方卡片文本');
+    toast('请手动全选复制上方文本');
   }
 }
 
@@ -1451,6 +2104,7 @@ function receipt() {
     JSON.stringify(
       {
         game: 'Miner Isle 2',
+        uiVersion: '3.0',
         status: 'Local practice only. Unverified self-report.',
         exported: new Date().toISOString(),
         archetype: profile.plan?.archetypeId || 'direct',
@@ -1482,13 +2136,14 @@ function another() {
     profile.seed = (profile.seed + 7919) % 100000;
   } while (Isle.contract(profile.seed).winner === now.winner && Isle.contract(profile.seed).dir === now.dir);
   save();
-  start(STAGE_COUNT - 1);
+  startIsland(STAGE_COUNT - 1);
 }
 
 function focusPlay() {
-  if (innerWidth <= 760) $('#mission').scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
+  if (innerWidth <= 760) $('#mission')?.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
 }
 
+/* ==================== GLOBAL EVENT DELEGATION ==================== */
 document.addEventListener('submit', e => {
   if (e.target.id === 'probe') {
     e.preventDefault();
@@ -1499,21 +2154,205 @@ document.addEventListener('submit', e => {
 
 document.addEventListener('keydown', e => {
   if (e.target.id === 'expr' && e.key === 'Enter') checkCode();
+  if (e.key === 'Escape' && ui.onboardingOpen && !dialog.open) {
+    ui.onboardingOpen = false;
+    renderActiveView();
+  }
 });
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('button[data-act]');
+  const b = e.target.closest('button[data-act], summary[data-act]');
   if (!b || b.disabled) return;
   const act = b.dataset.act;
   const rawV = b.dataset.v;
   const v = Number(rawV);
 
   switch (act) {
+    /* Primary Navigation & Home */
+    case 'nav':
+      ui.onboardingOpen = false;
+      navigate(rawV);
+      break;
+    case 'hero-spot':
+      ui.heroSpot = rawV;
+      since = performance.now();
+      beep([440]);
+      renderHome();
+      redrawCanvas();
+      break;
+
+    /* 4-Step Zero-Quiz Onboarding */
+    case 'open-onboarding':
+      closePopup();
+      ui.onboardingOpen = true;
+      ui.obStep = 0;
+      ui.theaterAct = 0;
+      renderActiveView();
+      break;
+    case 'ob-skip':
+      ui.onboardingOpen = false;
+      profile.onboarded = true;
+      save();
+      renderActiveView();
+      break;
+    case 'ob-next':
+      ui.obStep = Math.min(3, ui.obStep + 1);
+      if (ui.obStep === 2) ui.theaterAct = 0;
+      beep([440, 554]);
+      renderOnboarding();
+      redrawCanvas();
+      break;
+    case 'ob-prev':
+      ui.obStep = Math.max(0, ui.obStep - 1);
+      renderOnboarding();
+      redrawCanvas();
+      break;
+    case 'ob-theater-next':
+      ui.theaterAct = Math.min(2, ui.theaterAct + 1);
+      since = performance.now();
+      beep([440, 523]);
+      renderOnboarding();
+      redrawCanvas();
+      break;
+    case 'ob-toggle-detail':
+      ui.obDetailOpen = !ui.obDetailOpen;
+      break;
+    case 'ob-quick': {
+      const q = IsleData.quickProfiles.find(x => x.id === rawV);
+      if (q) {
+        profile.quickProfile = q.id;
+        iv = { ...iv, ...q.preset, backgrounds: [...q.preset.backgrounds] };
+        profile.analogy = q.preset.analogy;
+        save();
+        beep([420]);
+        renderOnboarding();
+      }
+      break;
+    }
+    case 'iv-preset': {
+      const p = IsleData.personaPresets.find(x => x.id === rawV);
+      if (p) {
+        iv = { ...iv, goal: p.goal, backgrounds: [...p.backgrounds], minutes: p.minutes, analogy: p.analogy };
+        profile.analogy = p.analogy;
+        save();
+        renderOnboarding();
+      }
+      break;
+    }
+    case 'iv-goal':
+      iv.goal = rawV;
+      renderOnboarding();
+      break;
+    case 'iv-bg':
+      if (iv.backgrounds.includes(rawV)) iv.backgrounds = iv.backgrounds.filter(x => x !== rawV);
+      else iv.backgrounds.push(rawV);
+      renderOnboarding();
+      break;
+    case 'iv-min':
+      iv.minutes = v;
+      renderOnboarding();
+      break;
+    case 'iv-analogy':
+      iv.analogy = rawV;
+      profile.analogy = rawV;
+      save();
+      beep([420]);
+      renderOnboarding();
+      break;
+    case 'ob-finish': {
+      const plan = Isle.recommendPlan(iv);
+      profile.plan = plan;
+      profile.analogy = plan.analogy;
+      profile.path = plan.recommendedTrack;
+      profile.onboarded = true;
+      save();
+      ui.onboardingOpen = false;
+      if (rawV === 'map') navigate('map');
+      else if (rawV === 'concepts') navigate('concepts');
+      else if (plan.startTab === 'workshop') {
+        ui.workshopTab = 'coop';
+        navigate('workshop');
+      } else {
+        startIsland(plan.startStage);
+      }
+      toast(`已启用「${plan.archetypeName}」路线 · ${IsleData.analogies[profile.analogy].short}视角`);
+      break;
+    }
+
+    /* Optional Veteran Calibration Modal */
+    case 'open-calibration':
+      openCalibrationModal();
+      break;
+    case 'cal-c500':
+      iv.calib500 = rawV;
+      openCalibrationModal();
+      break;
+    case 'cal-c800':
+      iv.calib800 = rawV;
+      openCalibrationModal();
+      break;
+    case 'cal-apply': {
+      const plan = Isle.recommendPlan(iv);
+      profile.plan = plan;
+      profile.analogy = plan.analogy;
+      profile.path = plan.recommendedTrack;
+      profile.onboarded = true;
+      save();
+      ui.onboardingOpen = false;
+      closePopup();
+      startIsland(plan.startStage);
+      toast(`已按校准直达：${IsleData.islands[plan.startStage].code} ${IsleData.islands[plan.startStage].port}`);
+      break;
+    }
+    case 'cal-challenge':
+      profile.plan = Isle.recommendPlan(iv);
+      profile.onboarded = true;
+      save();
+      ui.onboardingOpen = false;
+      closePopup();
+      startIsland(STAGE_COUNT - 1);
+      toast('直通第 6 岛 · 陌生子网迁移挑战！');
+      break;
+
+    /* Concept Theater & Concept Hub */
+    case 'theater-act':
+      ui.theaterAct = v;
+      since = performance.now();
+      beep([420]);
+      if (ui.onboardingOpen) renderOnboarding();
+      else renderConcepts();
+      redrawCanvas();
+      break;
+    case 'sys-line':
+      ui.systemLineId = rawV;
+      renderConcepts();
+      redrawCanvas();
+      break;
+    case 'concept-tier':
+      ui.conceptFilter = rawV;
+      renderConcepts();
+      redrawCanvas();
+      break;
+    case 'term':
+      openTermPopup(rawV);
+      break;
+
+    /* Island Sandbox Actions */
+    case 'enter-island':
+    case 'jump':
+      ui.onboardingOpen = false;
+      startIsland(v);
+      break;
     case 'pick':
     case 'reason': {
       if (act === 'pick') pick = v;
       else reason = v;
-      b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(b === x)));
+      b.parentElement.querySelectorAll('button.option').forEach(x => {
+        const on = b === x;
+        x.setAttribute('aria-pressed', String(on));
+        const badge = x.querySelector('.sel-badge');
+        if (badge) badge.textContent = on ? '已选中' : '选择';
+      });
       const submit = $('[data-act="run"]');
       if (submit) submit.disabled = pick < 0 || (stage === STAGE_COUNT - 1 && reason < 0);
       beep([420]);
@@ -1523,18 +2362,11 @@ document.addEventListener('click', e => {
       run();
       focusPlay();
       break;
-    case 'jump':
-      start(v);
-      break;
     case 'another':
       another();
       break;
-    case 'home':
-      closePopup();
-      window.scrollTo(0, 0);
-      break;
     case 'replay':
-      start(stage, seed);
+      startIsland(stage, seed);
       break;
     case 'relax':
       limit = 800;
@@ -1542,7 +2374,9 @@ document.addEventListener('click', e => {
       pick = -1;
       outcome = '';
       hint = false;
-      draw();
+      board();
+      panel();
+      redrawCanvas();
       break;
     case 'tighten':
       limit = 300;
@@ -1550,116 +2384,77 @@ document.addEventListener('click', e => {
       pick = -1;
       outcome = '';
       hint = false;
-      draw();
+      board();
+      panel();
+      redrawCanvas();
       break;
-    case 'hide-guide':
-      profile.guideHidden = true;
-      save();
-      renderGuidebar();
-      break;
-
-    /* Interview actions */
-    case 'interview':
-      openInterview();
-      break;
-    case 'iv-preset': {
-      const p = IsleData.personaPresets.find(x => x.id === rawV);
-      if (p) {
-        iv = { ...iv, goal: p.goal, backgrounds: [...p.backgrounds], minutes: p.minutes, analogy: p.analogy };
-        openInterview();
-      }
-      break;
-    }
-    case 'iv-goal':
-      iv.goal = rawV;
-      openInterview();
-      break;
-    case 'iv-bg':
-      if (iv.backgrounds.includes(rawV)) iv.backgrounds = iv.backgrounds.filter(x => x !== rawV);
-      else iv.backgrounds.push(rawV);
-      openInterview();
-      break;
-    case 'iv-min':
-      iv.minutes = v;
-      openInterview();
-      break;
-    case 'iv-analogy':
-      iv.analogy = rawV;
-      openInterview();
-      break;
-    case 'iv-c500':
-      iv.calib500 = rawV;
-      openInterview();
-      break;
-    case 'iv-c800':
-      iv.calib800 = rawV;
-      openInterview();
-      break;
-    case 'iv-apply': {
-      const plan = Isle.recommendPlan(iv);
-      profile.plan = plan;
-      profile.analogy = plan.analogy;
-      profile.path = plan.recommendedTrack;
-      profile.guideHidden = false;
-      save();
-      if (plan.startTab === 'workshop') {
-        start(plan.startStage);
-        openWorkshop('coop');
-      } else {
-        start(plan.startStage);
-      }
-      toast(`已生成「${plan.archetypeName}」专属培养单`);
-      break;
-    }
-    case 'iv-challenge':
-      profile.plan = Isle.recommendPlan(iv);
-      save();
-      start(STAGE_COUNT - 1);
-      toast('直通陌生子网迁移挑战！');
-      break;
-
-    /* Stage 4 ledger stress toggles */
     case 'ledger-rivals':
       ledgerState.rivalsUp = !ledgerState.rivalsUp;
-      draw();
+      board();
+      panel();
       break;
     case 'ledger-bucket':
       ledgerState.bucketPct = ledgerState.bucketPct === 41 ? 35 : 41;
-      draw();
+      board();
+      panel();
       break;
     case 'ledger-rework':
       ledgerState.reworkUp = !ledgerState.reworkUp;
-      draw();
+      board();
+      panel();
       break;
-
-    /* Stage 5 mode & boundary toggles */
     case 'ops-mode':
       opsMode = v === 1 ? 'snapshot' : 'immunity';
       passed = false;
       pick = -1;
       outcome = '';
       hint = false;
-      draw();
+      board();
+      panel();
       break;
     case 'ops-boundary':
       opsImmunity = opsImmunity === 10800 ? 10801 : 10800;
       passed = false;
       pick = -1;
       outcome = '';
-      draw();
+      board();
+      panel();
       break;
+    case 'stress':
+      stake = v;
+      outcome = consensusText();
+      since = performance.now();
+      beep([392, 523]);
+      board();
+      panel();
+      redrawCanvas();
+      break;
+    case 'hint':
+      useHelp();
+      hint = !hint;
+      panel();
+      if (hint) $('.coach')?.scrollIntoView({ block: 'nearest' });
+      break;
+    case 'next':
+      if (stage === STAGE_COUNT - 1) navigate('profile');
+      else startIsland(stage + 1);
+      break;
+    case 'random': {
+      let n = 7 + Math.floor(Math.random() * 91);
+      if (n === Number($('#sample').value)) n++;
+      $('#sample').value = n;
+      break;
+    }
 
     /* Workshop */
-    case 'workshop':
-    case 'sail':
-      openWorkshop('sail');
-      break;
-    case 'lab':
-      openWorkshop('lab');
-      break;
     case 'ws-open':
+      ui.workshopTab = rawV || 'sail';
+      ui.onboardingOpen = false;
+      navigate('workshop');
+      break;
     case 'ws-tab':
-      openWorkshop(rawV);
+      ui.workshopTab = rawV;
+      renderWorkshop();
       break;
     case 'hull':
       hull = v;
@@ -1670,7 +2465,7 @@ document.addEventListener('click', e => {
       if (parts.includes(v)) parts = parts.filter(n => n !== v);
       else if (parts.length < 2) parts.push(v);
       else {
-        routeMsg = '两张卡已装满，先点一张已选卡卸下。';
+        routeMsg = '两张卡槽已满，先点一张已选卡卸下。';
         paintWorkshop();
         break;
       }
@@ -1699,7 +2494,7 @@ document.addEventListener('click', e => {
       copyText(buildSailShareText(), '已复制不泄底改造赛战报');
       break;
 
-    /* Co-op actions */
+    /* Co-op */
     case 'coop-round':
       coop.round = v;
       paintWorkshop();
@@ -1764,7 +2559,7 @@ document.addEventListener('click', e => {
       paintWorkshop();
       break;
 
-    /* UGC actions */
+    /* UGC */
     case 'ugc-preset':
       ugcActive = Isle.validateChallenge(IsleData.sampleChallenges[v]);
       ugcPick = -1;
@@ -1849,64 +2644,51 @@ document.addEventListener('click', e => {
       }
       break;
 
-    /* Atlas */
-    case 'atlas':
-      openAtlas('system');
-      break;
-    case 'atlas-rewards':
-      openAtlas('rewards');
-      break;
-    case 'atlas-tab':
-      atlasTab = rawV;
-      openAtlas(atlasTab);
-      break;
-    case 'concept-tier':
-      conceptFilter = rawV;
-      paintAtlas();
-      break;
-
-    /* Map & tracks */
-    case 'map':
-      openMap();
-      break;
-    case 'path':
-      profile.path = v;
-      save();
-      openMap();
-      break;
-    case 'track-go': {
-      const tr = IsleData.tracks[v] || IsleData.tracks[0];
-      if (tr.action === 'lab') openWorkshop('lab');
-      else if (tr.action === 'coop') openWorkshop('coop');
-      else if (tr.action === 'ugc') openWorkshop('ugc');
-      else if (tr.action === 'atlas') openAtlas('subnets');
-      else start(tr.target);
-      break;
-    }
-    case 'copy-map':
-      copyText(
-        `【矿工岛 · 成长卡片】已完成 ${count()}/${STAGE_COUNT} 项核心能力（独立首过 ${profile.first.filter(x => x === true).length} 项）｜改造赛 ${
-          Object.keys(profile.routes || {}).length
-        } 条航线｜共创挑战 ${profile.ugcCreated.length} 张`,
-        '已复制成长分享卡'
-      );
-      break;
-
-    /* Lab & common */
+    /* Code Lab & Profile Tracks */
     case 'check':
       checkCode();
       break;
     case 'download':
       if (checkCode()) download('miner.py', program(), 'text/x-python');
       break;
+    case 'path':
+      profile.path = v;
+      save();
+      renderProfile();
+      break;
+    case 'track-go': {
+      const tr = IsleData.tracks[v] || IsleData.tracks[0];
+      if (tr.action === 'lab') {
+        ui.workshopTab = 'lab';
+        navigate('workshop');
+      } else if (tr.action === 'coop') {
+        ui.workshopTab = 'coop';
+        navigate('workshop');
+      } else if (tr.action === 'ugc') {
+        ui.workshopTab = 'ugc';
+        navigate('workshop');
+      } else if (tr.action === 'concepts-subnets' || tr.action === 'atlas') {
+        navigate('concepts');
+      } else {
+        startIsland(tr.target);
+      }
+      break;
+    }
+    case 'copy-map':
+      copyText(
+        `【矿工岛 · 成长卡片】已点亮 ${count()}/${STAGE_COUNT} 座能力岛（独立首过 ${profile.first.filter(x => x === true).length} 项）｜改造赛 ${
+          Object.keys(profile.routes || {}).length
+        } 条航线｜共创挑战 ${profile.ugcCreated.length} 张`,
+        '已复制不泄底成长卡'
+      );
+      break;
     case 'receipt':
       receipt();
       break;
+
+    /* Common Modals & Sound */
     case 'close':
       closePopup();
-      break;
-    case 'help':
-      help();
       break;
     case 'math':
       if (!passed && stage === 2) useHelp();
@@ -1921,46 +2703,47 @@ document.addEventListener('click', e => {
       $('#sound').innerHTML = ico(muted ? 'mute' : 'sound');
       $('#sound').setAttribute('aria-label', muted ? '开启音效' : '关闭音效');
       break;
-    case 'hint':
-      useHelp();
-      hint = !hint;
-      panel();
-      if (hint) $('.coach')?.scrollIntoView({ block: 'nearest' });
-      break;
-    case 'next':
-      if (stage === STAGE_COUNT - 1) openMap();
-      else start(stage + 1);
-      break;
-    case 'random': {
-      let n = 7 + Math.floor(Math.random() * 91);
-      if (n === Number($('#sample').value)) n++;
-      $('#sample').value = n;
-      break;
-    }
-    case 'stress':
-      stake = v;
-      outcome = consensusText();
-      since = performance.now();
-      beep([392, 523]);
-      draw();
-      break;
   }
 });
 
-if (guest) $('footer span').innerHTML = ico('shield') + '访客试玩 · 刷新即重置 · 无真实资金或代币承诺';
+if (guest) $('.site-footer span').innerHTML = ico('shield') + '访客试玩 · 刷新即重置 · 无真实资金或代币承诺';
 
-start(0);
-
-// Support offline deep links: ?route=78109 or ?challenge=MI1-...
-if (params.has('route')) {
-  const n = Number(params.get('route'));
-  if (Number.isInteger(n) && n >= 0 && n <= 99999) {
-    setRoute(n);
-    openWorkshop('sail');
+/* ==================== INITIALIZATION & DEEP-LINK ROUTING ==================== */
+(function boot() {
+  if (params.has('route')) {
+    const n = Number(params.get('route'));
+    if (Number.isInteger(n) && n >= 0 && n <= 99999) {
+      routeNum = n;
+      route = Isle.voyage(n);
+      ui.workshopTab = 'sail';
+      navigate('workshop', { scroll: false });
+      return;
+    }
   }
-} else if (params.has('challenge')) {
-  try {
-    ugcActive = Isle.decodeChallenge(params.get('challenge'));
-    openWorkshop('ugc');
-  } catch {}
-}
+  if (params.has('challenge')) {
+    try {
+      ugcActive = Isle.decodeChallenge(params.get('challenge'));
+      ui.workshopTab = 'ugc';
+      navigate('workshop', { scroll: false });
+      return;
+    } catch {}
+  }
+  if (params.has('island')) {
+    const n = Number(params.get('island'));
+    if (Number.isInteger(n) && n >= 1 && n <= STAGE_COUNT) {
+      startIsland(n - 1);
+      return;
+    }
+  }
+  if (params.has('onboarding')) {
+    ui.onboardingOpen = true;
+    navigate('home', { scroll: false });
+    return;
+  }
+  const reqView = params.get('view');
+  if (['home', 'concepts', 'map', 'workshop', 'profile'].includes(reqView)) {
+    navigate(reqView, { scroll: false });
+    return;
+  }
+  navigate('home', { scroll: false });
+})();
