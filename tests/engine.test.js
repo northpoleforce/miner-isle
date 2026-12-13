@@ -198,7 +198,7 @@ test('UGC Challenge codec roundtrips higher & lower cards and rejects tampering 
     })
   );
 
-  // Check all 24 concepts, 6 tracks, 7 rewards & v3 light-game metadata cleanly in data.js
+  // Check all 24 concepts, 6 tracks, 7 rewards & v3.5 metadata cleanly in data.js
   assert.equal(D.concepts.length, 24);
   assert.equal(D.tracks.length, 6);
   assert.equal(D.rewards.length, 7);
@@ -211,5 +211,35 @@ test('UGC Challenge codec roundtrips higher & lower cards and rejects tampering 
     for (const term of isle.terms) {
       assert.ok(D.conceptByTerm[term], `missing glossary entry for ${term}`);
     }
+  }
+});
+
+test('v3.5 design invariants: <=3 scenarios per level, L1 uses 阅卷考试, and all 24 concepts have plain-first + official guide refs', () => {
+  assert.equal(D.onboardingLevels.length, 3);
+  assert.deepEqual(
+    D.onboardingLevels.map(lv => lv.id),
+    ['L1', 'L2', 'L3']
+  );
+  for (const lv of D.onboardingLevels) {
+    assert.ok(lv.scenarios.length >= 1 && lv.scenarios.length <= 3, `level ${lv.id} exceeds 3 scenarios`);
+    assert.ok(lv.scenarios.includes(lv.defaultScenario), `level ${lv.id} defaultScenario missing`);
+    for (const sid of lv.scenarios) {
+      assert.ok(D.analogies[sid], `missing scenario ${sid}`);
+    }
+  }
+  const l1 = D.onboardingLevels[0];
+  assert.deepEqual(l1.scenarios, ['exam', 'delivery', 'ranked']);
+  assert.equal(D.analogies.exam.name, '阅卷考试');
+
+  assert.equal(D.starterConceptTerms.length, 3);
+  for (const st of D.starterConceptTerms) {
+    assert.ok(D.conceptByTerm[st], `missing starter concept ${st}`);
+  }
+
+  for (const c of D.concepts) {
+    assert.ok(c.icon && c.icon.length >= 1, `missing icon on ${c.term}`);
+    assert.ok(c.plainTitle && c.plainTitle.length <= 16, `plainTitle missing/too long on ${c.term}`);
+    assert.ok(c.ref && c.ref.source && c.ref.quote && c.ref.quote.length >= 25, `missing official quote on ${c.term}`);
+    assert.match(c.ref.url, /^https:\/\//, `invalid ref url on ${c.term}`);
   }
 });

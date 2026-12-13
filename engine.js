@@ -300,7 +300,7 @@ const Isle = (() => {
     goal = 'explore',
     backgrounds = [],
     minutes = 10,
-    analogy = 'subtitle',
+    analogy = 'exam',
     calib500 = null,
     calib800 = null
   } = {}) {
@@ -332,7 +332,7 @@ const Isle = (() => {
         recommendedTrack: 5,
         reason: calibPass
           ? '你刚才已准确完成 500ms 与 800ms 的反转判断，可直接进入「第 2 关 · 识破背题」，体验验证者视角。'
-          : '先用熟悉的直播字幕场景跑完 1 次 3 分钟决策，不背术语，直接看清谁交付、谁验收、为什么会零分。',
+          : '先用你熟悉的场景跑完 1 次 2 分钟实验，不背术语，直接看清谁交付、谁验收、为何计零分。',
         skipSuggestions: calibPass ? ['可跳过第 1 关基础示范', '暂不展开矩阵公式与设备配置'] : ['暂不展开钱包、代币公式与硬件参数'],
         altRoute: '也可随时打开「生态图鉴」按白话术语卡自查，或切到「四本账单」先看奖励逻辑。',
         takeaway: '一份能用自己的话讲清 Miner / Validator / Subnet 职责的判断记录。',

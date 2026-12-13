@@ -1,4 +1,4 @@
-"""Offline integration test across 4 viewports for Miner Isle v3. Requires Playwright for Python and Google Chrome."""
+"""Offline integration test across 4 viewports for Miner Isle v3.5. Requires Playwright for Python and Google Chrome."""
 from pathlib import Path
 import json
 import subprocess
@@ -32,38 +32,79 @@ def run(browser, width, height, target, dest):
 
     def has(text, query="body"):
         content = page.locator(query).inner_text()
-        assert text in content, (width, text, content[:350])
+        assert text in content, (width, text, content[:400])
 
-    # 0. Minimalist Home (Welcome Dock) — NO quiz on landing!
-    has("用逛一座像素岛的方式", "#view-home")
-    has("开启新手引导", "#view-home")
+    # 0. Less-is-More Minimalist Home — NO quiz on landing, concise copy, plain-first + official ref button
+    has("用一座像素岛", "#view-home")
+    has("30 秒认识概念并出发", "#view-home")
+    has("官方原典", "#view-home")
     assert page.locator("#view-stage").is_hidden()
     capture("home")
-    act("hero-spot", "lighthouse", "#view-home")
-    has("验证者", ".hero-bubble")
 
-    # 0.5 Four-step Zero-Quiz Onboarding + 3-Act Concept Theater
+    # Click lighthouse hotspot -> plain-first title + professional term + official ref popover on hover
+    act("hero-spot", "lighthouse", "#view-home")
+    has("抽查结果打分的质检员", ".hero-bubble")
+    has("Validator 验证者", ".hero-bubble")
+    ref_link = page.locator("#view-home a.ref-btn").first
+    ref_href = ref_link.get_attribute("href")
+    assert ref_href and ref_href.startswith("https://www.bittensor.com/docs/"), ref_href
+    ref_link.hover()
+    page.locator("#ref-popover").wait_for(state="visible", timeout=3000)
+    has("Bittensor Docs", "#ref-popover")
+    has("直达原文片段", "#ref-popover")
+    if width == 1366:
+        capture("home_ref_popover")
+    # Close popover cleanly
+    page.keyboard.press("Escape")
+    assert page.locator("#ref-popover").is_hidden()
+
+    # 0.5 Two-step Concept-First Onboarding with STRICT <= 3 scenarios per level (L1 has 阅卷考试)
     act("open-onboarding")
-    has("欢迎登上矿工岛", "#onboarding-shell")
-    act("ob-quick", "builder", "#onboarding-shell")
-    act("ob-quick", "curious", "#onboarding-shell")
+    has("第 1 / 2 步", "#onboarding-shell")
+    has("先花 15 秒，认识岛上 3 位核心主角", "#onboarding-shell")
+    assert page.locator("#onboarding-shell .starter-card").count() == 3
+    has("专攻一类 AI 的工作岛", "#onboarding-shell")
+    has("按规范交作业的干活方", "#onboarding-shell")
+    has("抽查结果打分的质检员", "#onboarding-shell")
+    capture("onboarding_step1")
+
+    # Step 2: check strict <= 3 scenarios across all 3 levels (L1 / L2 / L3)
     act("ob-next", scope="#onboarding-shell")
-    act("iv-analogy", "subtitle", "#onboarding-shell")
-    act("ob-next", scope="#onboarding-shell")
-    has("幕 1 / 3", "#onboarding-shell")
-    capture("theater")
-    act("ob-theater-next", scope="#onboarding-shell")
-    has("幕 2 / 3", "#onboarding-shell")
-    act("ob-theater-next", scope="#onboarding-shell")
-    has("幕 3 / 3", "#onboarding-shell")
-    act("ob-next", scope="#onboarding-shell")
-    has("你的专属登岛路线已准备好", "#onboarding-shell")
+    has("第 2 / 2 步", "#onboarding-shell")
+    assert page.locator("#onboarding-shell .level-tab").count() == 3
+    assert page.locator("#onboarding-shell .quick-card").count() == 3
+    has("阅卷考试", "#onboarding-shell")
+    has("限时外卖", "#onboarding-shell")
+    has("游戏排位", "#onboarding-shell")
+    capture("onboarding_step2")
+
+    # Switch to L2 -> strictly 3 engineering scenarios
+    act("ob-level", "L2", "#onboarding-shell")
+    assert page.locator("#onboarding-shell .quick-card").count() == 3
+    has("API / SLA 拨测", "#onboarding-shell")
+    has("留出验证评测", "#onboarding-shell")
+    has("分布式运维排障", "#onboarding-shell")
+
+    # Switch to L3 -> strictly 3 Web3/econ scenarios
+    act("ob-level", "L3", "#onboarding-shell")
+    assert page.locator("#onboarding-shell .quick-card").count() == 3
+    has("加权投票统分", "#onboarding-shell")
+    has("双账本商业核算", "#onboarding-shell")
+    has("开放规则防套利", "#onboarding-shell")
+
+    # Back to L1 -> pick 阅卷考试 (exam) -> launch directly to Island 01
+    act("ob-level", "L1", "#onboarding-shell")
+    act("iv-analogy", "exam", "#onboarding-shell")
     act("ob-finish", "start", "#onboarding-shell")
 
-    # 1. Island 01: Deadline Reversal (500ms -> 800ms) + Inline Glossary Term
-    has("十题全对", "#view-stage")
+    # 1. Island 01: Deadline Reversal (500ms -> 800ms) + <=3 scenario dropdown + Plain-first Term Modal w/ Official Ref
+    has("10 题全对", "#view-stage")
+    has("阅卷考试", "#view-stage")
+    assert page.locator("#stage-analogy option").count() == 3
     act("term", "Miner 矿工", "#view-stage")
-    has("防误解小自测", "#inside")
+    has("按规范交作业的干活方", "#popup")
+    has("Bittensor 官方指南原典", "#inside")
+    has("直达官方文章片段", "#inside")
     act("close")
     act("hint", scope="#view-stage")
     has("小橘提示", "#view-stage")
@@ -84,10 +125,10 @@ def run(browser, width, height, target, dest):
     has("40%", "#meters")
     has("1/6", "#earned")
 
-    # Check World Map Hub shows 1 lit souvenir and allows smooth navigation
+    # World Map Hub shows 1 lit souvenir and allows smooth navigation
     act("nav", "map")
-    has("智能群岛航线图", "#view-map")
-    has("✦ 小帆船", "#view-map")
+    has("智能群岛 · 6 座互动岛", "#view-map")
+    has("⛵ 小帆船", "#view-map")
     capture("world_map")
     act("enter-island", 1, "#view-map")
 
@@ -149,20 +190,23 @@ def run(browser, width, height, target, dest):
     has("我的成长档案", "#view-profile")
     has("首次独立通过", "#view-profile")
     has("练习通过", "#view-profile")
+    has("L1 · 零基础探索", "#view-profile")
     act("path", 3, "#view-profile")
     has("经红队攻击", "#view-profile")
     capture("profile")
 
-    # Full-page Concept Hub Check (default Tier A = 6 cards, progressive disclosure!)
+    # Full-page Concept Hub Check (plain-first, Tier A = 6 cards, <=3 scenarios dropdown, hover official ref)
     act("nav", "concepts")
-    has("概念启蒙大厅", "#view-concepts")
+    has("概念启蒙", "#view-concepts")
+    assert page.locator("#concept-analogy option").count() == 3
     assert page.locator("#view-concepts .concept-card").count() == 6
+    page.locator("#view-concepts a.ref-btn").first.hover()
+    page.locator("#ref-popover").wait_for(state="visible", timeout=3000)
+    page.keyboard.press("Escape")
     act("sys-line", "econ", "#view-concepts")
     has("协议发行", "#view-concepts")
     act("concept-tier", "ALL", "#view-concepts")
     assert page.locator("#view-concepts .concept-card").count() == 24
-    has("Chutes", "#view-concepts")
-    has("Synth", "#view-concepts")
     capture("concepts")
 
     # Full-page Workshop: Loadout Race (78109) + Co-op + UGC + Code Lab
@@ -227,7 +271,7 @@ def run(browser, width, height, target, dest):
             act("receipt", scope="#view-profile")
         report = json.loads(download.value.path().read_text())
         assert report["game"] == "Miner Isle 2"
-        assert str(report["uiVersion"]).startswith("3.")
+        assert str(report["uiVersion"]).startswith("3.5")
         assert report["codeCheck"] and len(report["routes"]["78109"]["builds"]) == 2
         assert len(report["ugcChallenges"]) == 1
         assert report["progress"][0]["independentFirstPass"] is False
@@ -257,15 +301,15 @@ def run(browser, width, height, target, dest):
 
     # Verify browser Back/Forward history navigation works naturally!
     act("nav", "home")
-    has("前往实战工坊", "#view-home")
+    has("进入实战工坊", "#view-home")
     act("nav", "concepts")
-    has("概念启蒙大厅", "#view-concepts")
+    has("概念启蒙", "#view-concepts")
     act("nav", "map")
-    has("智能群岛航线图", "#view-map")
+    has("智能群岛 · 6 座互动岛", "#view-map")
     page.go_back()
-    has("概念启蒙大厅", "#view-concepts")
+    has("概念启蒙", "#view-concepts")
     page.go_back()
-    has("前往实战工坊", "#view-home")
+    has("进入实战工坊", "#view-home")
 
     # Verify Reset Local Progress works cleanly with confirmation!
     act("nav", "profile")
@@ -273,22 +317,23 @@ def run(browser, width, height, target, dest):
     has("确认重置本机学习进度", "#popup")
     act("do-reset", scope="#inside")
     has("0/6", "#earned")
-    has("开启新手引导", "#view-home")
+    has("30 秒认识概念并出发", "#view-home")
 
-    # Verify v2 / corrupted localStorage schema migration heals gracefully without losing stars!
+    # Verify v2 / v3.1 legacy localStorage schema migration heals gracefully (including subtitle -> exam)!
     page.evaluate("""() => {
       localStorage.setItem('miner-isle/training-2', JSON.stringify({
         done: [true, true, false, false, false, false],
         errors: [0, -5, 'bad', 0, 0, 0],
         first: [true, false, null, null, null, null],
-        analogy: 'nonexistent_legacy_key',
+        analogy: 'subtitle',
         guideHidden: true,
         plan: { archetypeId: 'novice', archetypeName: '零基础探索者', startStage: 99, reason: 'legacy' }
       }));
     }""")
     page.reload(wait_until="networkidle")
     has("2/6", "#earned")
-    has("继续航行", "#view-home")
+    has("继续：06 远航区", "#view-home")
+    assert page.evaluate("() => profile.analogy") == "exam"
 
     act("sources")
     has("9,016,260", "#inside")

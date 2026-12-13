@@ -354,7 +354,9 @@ const Archipelago = (() => {
     pos.forEach(([x, y], i) => {
       const dx = x - 180,
         dy = y - 80;
-      const isAlert = alertBot === i;
+      const viz = opts.viz || null;
+      const isTimedOut = viz && viz.kind === 'deadline' && viz.times && viz.times[i] > viz.limit;
+      const isAlert = alertBot === i || isTimedOut;
       const isHi = highlightBot === i;
       for (let k = 0; k < 42; k++) {
         const f = k / 42,
@@ -363,16 +365,31 @@ const Archipelago = (() => {
         rect(xx - 1, yy, 4, 3, isAlert ? '#9c3a2b' : isHi ? '#ffba3e' : '#256d89');
         rect(xx, yy, 2, 2, isAlert ? '#ffb09c' : k % 3 ? '#e1ffe9' : '#72dfdf');
       }
-      const speed = focus === 'flow' || focus === 'reward' ? 0.00055 : 0.00026;
-      const rawF = action ? Math.max(0, 1 - action) : (t * speed + i * 0.32) % 1;
-      const f = focus === 'reward' ? rawF : 1 - rawF;
-      if (!isAlert) {
-        diamond(180 + dx * f, 80 + dy * f, isHi ? 5 : 4, isHi ? 5 : 4, ink);
-        diamond(180 + dx * f, 80 + dy * f, isHi ? 4 : 3, isHi ? 4 : 3, focus === 'reward' ? '#ffe066' : palettes[i][1]);
+      if (isTimedOut) {
+        // Draw glowing red deadline barrier gate blocking the timed-out miner!
+        const gx = 180 + dx * 0.48,
+          gy = 80 + dy * 0.48;
+        const pulse = Math.sin(t * 0.012) > 0 ? '#ff5c45' : '#ff946b';
+        rect(gx - 8, gy - 3, 17, 7, ink);
+        rect(gx - 7, gy - 2, 15, 5, pulse);
+        rect(gx - 5, gy - 1, 11, 2, '#fff0e6');
+        // Packet stuck bouncing before the gate
+        const stuckF = 0.54 + 0.34 * Math.abs(Math.sin(t * 0.002 + i));
+        diamond(180 + dx * stuckF, 80 + dy * stuckF, 4, 4, ink);
+        diamond(180 + dx * stuckF, 80 + dy * stuckF, 3, 3, '#ff7d66');
+      } else {
+        const speed = focus === 'flow' || focus === 'reward' ? 0.00055 : 0.00026;
+        const rawF = action ? Math.max(0, 1 - action) : (t * speed + i * 0.32) % 1;
+        const f = focus === 'reward' ? rawF : 1 - rawF;
+        if (!isAlert) {
+          diamond(180 + dx * f, 80 + dy * f, isHi ? 5 : 4, isHi ? 5 : 4, ink);
+          diamond(180 + dx * f, 80 + dy * f, isHi ? 4 : 3, isHi ? 4 : 3, focus === 'reward' ? '#ffe066' : palettes[i][1]);
+        }
       }
     });
     pos.forEach(([x, y], i) => {
       island(x, y, 41, i + 1);
+      const viz = opts.viz || null;
       const isHi = highlightBot === i;
       const isAlert = alertBot === i;
       if (isHi) {
@@ -384,6 +401,50 @@ const Archipelago = (() => {
         ? 3 + Math.sin(t * 0.007) * 2
         : Math.sin(t * 0.0028 + i * 2) * 1;
       bot(x, y - 2 - lift, i, (t + 1150 * i) % 3900 < 140, action || isHi ? 4 : 0);
+
+      // Stage 5A: Immunity Shield Dome around protected bots!
+      if (viz && viz.kind === 'shield' && viz.shielded && viz.shielded[i]) {
+        const r = 24;
+        for (let a = 0; a <= 18; a++) {
+          const ang = (a / 18) * Math.PI;
+          const sx = x + Math.cos(ang) * r;
+          const sy = y - 10 - Math.sin(ang) * r;
+          rect(sx - 1, sy - 1, 3, 2, a % 2 ? '#ffe985' : '#8ffff0');
+        }
+      }
+
+      // Stage 2: Smoke puffs for failed lookup bot, green tick for valid bots!
+      if (viz && viz.kind === 'probe' && viz.probed) {
+        if (viz.passed && viz.passed[i]) {
+          box(x + 12, y - 39, 11, 11, 2, ink);
+          box(x + 13, y - 38, 9, 9, 1, '#1ec494');
+          line(x + 15, y - 34, x + 17, y - 32, '#fff', 1);
+          line(x + 17, y - 32, x + 20, y - 36, '#fff', 1);
+        } else {
+          for (let s = 0; s < 3; s++) {
+            const p = ((t * 0.015 + s * 7) % 20);
+            disk(x + 10 + Math.sin(p * 0.4) * 3, y - 34 - p, 3 + Math.floor(p / 9), '#e8eef2aa');
+          }
+        }
+      }
+
+      // Stage 3: Yuma miniature clipping bars & horizontal kappa laser line!
+      if (viz && viz.kind === 'yuma' && viz.raw && viz.after) {
+        const bx = x + 22,
+          by = y - 4,
+          maxH = 26;
+        const hRaw = Math.max(2, Math.round(viz.raw[i] * maxH));
+        const hAfter = Math.max(2, Math.round(viz.after[i] * maxH));
+        rect(bx - 1, by - maxH - 1, 9, maxH + 2, ink);
+        rect(bx, by - maxH, 7, maxH, '#e5f2f7');
+        if (viz.revealed && hRaw > hAfter) {
+          // Ghost clipped-off top
+          rect(bx, by - hRaw, 7, hRaw - hAfter, '#ffbaa8');
+          rect(bx - 3, by - hAfter, 13, 2, '#ff4d3b');
+        }
+        rect(bx, by - (viz.revealed ? hAfter : hRaw), 7, viz.revealed ? hAfter : hRaw, palettes[i][0]);
+      }
+
       if (isAlert) {
         const bob = Math.round(Math.sin(t * 0.01) * 1.5);
         box(x + 12, y - 40 + bob, 11, 13, 2, ink);

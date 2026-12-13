@@ -163,7 +163,7 @@ flowchart TD
 ```
 
 ### 6.3 配套完整专题资料索引
-本仓库 `docs/` 目录公开提供全部 9 份深度专题文档，供评委与执行团队查阅：
+本仓库 `docs/` 目录公开提供全部 10 份深度专题文档，供评委与执行团队查阅：
 - [01 · Bittensor 系统全景](01-bittensor-overview.md)
 - [02 · 入门访谈与个性化分流](02-onboarding-personalization.md)
 - [03 · 知识地图与课程大纲](03-curriculum-knowledge-map.md)
@@ -173,3 +173,4 @@ flowchart TD
 - [07 · 团队交接与参赛口径](07-handoff-evaluation-pitch.md)
 - [08 · 学员随身指南](08-learner-pocket-guide.md)
 - [09 · 产品需求分析与 UI/UX 交互设计规范（v3 体验重构 SSOT）](09-prd-uiux-redesign.md)
+- [10 · 产品关键决策变更记录（ADR）与「去文字化」游戏方案选型（Notion 原生版）](10-notion-design-decision-log.md)
